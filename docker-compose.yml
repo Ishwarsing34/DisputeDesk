@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: disputedesk
       POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:-localdev}
       POSTGRES_DB: disputedesk
-    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=60"]
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=100"]
     ports: ["127.0.0.1:5460:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
     mem_limit: 384m
