@@ -1,0 +1,76 @@
+# Local services. Ports avoid the defaults so other projects can run beside this one.
+name: disputedesk
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.1-pg17
+    environment:
+      POSTGRES_USER: disputedesk
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:-localdev}
+      POSTGRES_DB: disputedesk
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=60"]
+    ports: ["127.0.0.1:5460:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U disputedesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    ports: ["127.0.0.1:6390:6379"]
+    mem_limit: 96m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # `docker compose --profile app up` runs the whole backend in containers.
+  migrate:
+    build: .
+    profiles: ["app"]
+    command: ["python", "-m", "api.cli", "setup"]
+    env_file: [.env]
+    environment: &container-env
+      DATABASE_URL: postgresql://disputedesk_app:${APP_DB_PASSWORD:-localdev_app}@postgres:5432/disputedesk
+      DATABASE_OWNER_URL: postgresql://disputedesk:${POSTGRES_OWNER_PASSWORD:-localdev}@postgres:5432/disputedesk
+      REDIS_URL: redis://redis:6379/0
+      PAYKART_BASE_URL: http://mock-paykart:8081
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  mock-paykart:
+    build: .
+    profiles: ["app"]
+    command: ["python", "-m", "api.cli", "mock-paykart", "--host", "0.0.0.0"]
+    env_file: [.env]
+    environment: *container-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  api:
+    build: .
+    profiles: ["app"]
+    command: ["python", "-m", "api.cli", "serve", "--host", "0.0.0.0"]
+    env_file: [.env]
+    environment: *container-env
+    ports: ["127.0.0.1:8020:8020"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: .
+    profiles: ["app"]
+    command: ["python", "-m", "api.cli", "worker"]
+    env_file: [.env]
+    environment: *container-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+volumes:
+  pgdata:
