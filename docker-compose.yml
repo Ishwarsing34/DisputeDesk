@@ -30,6 +30,7 @@ services:
 
   # `docker compose --profile app up` runs the whole backend in containers.
   migrate:
+    image: disputedesk:local
     build: .
     profiles: ["app"]
     command: ["python", "-m", "api.cli", "setup"]
@@ -37,13 +38,14 @@ services:
     environment: &container-env
       DATABASE_URL: postgresql://disputedesk_app:${APP_DB_PASSWORD:-localdev_app}@postgres:5432/disputedesk
       DATABASE_OWNER_URL: postgresql://disputedesk:${POSTGRES_OWNER_PASSWORD:-localdev}@postgres:5432/disputedesk
+      PAYKART_DATABASE_URL: postgresql://paykart_app:${PAYKART_DB_PASSWORD:-localdev_paykart}@postgres:5432/disputedesk
       REDIS_URL: redis://redis:6379/0
       PAYKART_BASE_URL: http://mock-paykart:8481
     depends_on:
       postgres: { condition: service_healthy }
 
   mock-paykart:
-    build: .
+    image: disputedesk:local
     profiles: ["app"]
     command: ["python", "-m", "api.cli", "mock-paykart", "--host", "0.0.0.0"]
     env_file: [.env]
@@ -52,7 +54,7 @@ services:
       migrate: { condition: service_completed_successfully }
 
   api:
-    build: .
+    image: disputedesk:local
     profiles: ["app"]
     command: ["python", "-m", "api.cli", "serve", "--host", "0.0.0.0"]
     env_file: [.env]
@@ -63,7 +65,7 @@ services:
       redis: { condition: service_healthy }
 
   worker:
-    build: .
+    image: disputedesk:local
     profiles: ["app"]
     command: ["python", "-m", "api.cli", "worker"]
     env_file: [.env]

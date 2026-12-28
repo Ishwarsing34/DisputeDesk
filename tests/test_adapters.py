@@ -280,4 +280,4 @@ async def test_two_chats_can_load_the_same_new_payments_at_once(db):
                 await sync_payments(conn, order)
 
         # Different orders on purpose: this must not deadlock either.
-        await asyncio.gather(*(load(payments if i % 2 else payments[::-1]) for i in range(6)))  # noqa: B023
+        await asyncio.gather(*(load(payments if i % 2 else payments[::-1]) for i in range(6)))

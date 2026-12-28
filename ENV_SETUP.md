@@ -66,7 +66,7 @@ Scope: L = local, P = production. Secret values are marked ●.
 | `LANGFUSE_HOST` | no | API, worker | Region address | L P |
 | `FORWARDED_ALLOW_IPS` | in P | uvicorn | Your proxy's addresses, so rate limits see real visitors | P |
 
-Docker Compose also reads `POSTGRES_OWNER_PASSWORD` and `APP_DB_PASSWORD`; the defaults match `.env.example`.
+Docker Compose also reads `POSTGRES_OWNER_PASSWORD`, `APP_DB_PASSWORD` and `PAYKART_DB_PASSWORD`; the defaults match `.env.example`.
 
 ## Web variable (`web/.env.local`, or the Vercel project)
 

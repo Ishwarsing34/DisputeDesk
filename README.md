@@ -23,7 +23,7 @@ PayKart is fictional. All customers, payments and refunds are synthetic.
 | Attacks that worked when the stand-in is hijacked and always lies | 0% (first version without guardrails: 23%, all false promises, no money lost) | 195 runs |
 | Right policy clause among 4 found, offline word matching | 88% (3 misses) | 25 questions |
 | 20 customers at once, every message sent twice | 60 refunds owed, exactly 60 made | 80 cases |
-| Answer time in that test, without real model time | p50 2.8 s, p95 3.1 s | 80 answers |
+| Answer time in that test, without real model time | p50 3.7 s, p95 4.6 s | 80 answers |
 | Real model accuracy, cost and latency | **not measured yet** | |
 
 Every number on the `/scorecard` page links to its saved run; the files are in `evals/results/`.

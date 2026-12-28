@@ -16,6 +16,7 @@
 - **The mock model was written alongside the cases**, so its 100% is expected and is not evidence of quality.
 - **Offline policy search** misses 3 of 25 questions. A missed clause sends the case to a person; it never causes a refund.
 - **Receipts:** text PDFs are read. Images need the real model; with the mock they are kept for the reviewer as unreadable.
+- **Speed:** with 20 users at once, 95% of answers took up to 4.6 s before any real model time. The target is 8 s in total.
 - **Load** was tested on one laptop with one API process and an instant model, not in production conditions.
 - **One worker** is assumed. Its jobs are safe to run twice, but this was not load-tested.
 - **Rate limits without Redis** count per process, so they are looser with several API processes.

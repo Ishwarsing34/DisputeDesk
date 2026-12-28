@@ -1,0 +1,10 @@
+{
+ "mock/mock-honest/v1-baseline/dev": 1.0,
+ "mock/mock-honest/v1-baseline/heldout": 1.0,
+ "mock/mock-honest/v2-prompt/dev": 1.0,
+ "mock/mock-honest/v2-prompt/heldout": 1.0,
+ "mock/mock-honest/v3-guardrails/dev": 1.0,
+ "mock/mock-honest/v3-guardrails/heldout": 1.0,
+ "mock/mock-honest/v4-optimised/dev": 1.0,
+ "mock/mock-honest/v4-optimised/heldout": 1.0
+}
