@@ -12,7 +12,7 @@ from api.auth import hash_password
 from api.db.core import many, must
 from api.ids import new_id
 from api.main import create_app
-from tests.test_guards import pdf
+from data.receipt import pdf
 
 ORIGIN = "http://localhost:3020"
 

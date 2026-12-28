@@ -1,5 +1,3 @@
-import asyncio
-import hashlib
 import json
 from collections.abc import AsyncIterator
 from dataclasses import asdict
@@ -10,13 +8,12 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from api import cases
-from api.agent.llm import ModelOutputInvalid, ModelUnavailable, Usage
 from api.agent.runner import MAX_MESSAGE
 from api.auth import Customer, Services
 from api.db.core import many, must, one
-from api.guards.files import MAX_BYTES, FileRejected, read_receipt, safe_text
-from api.ids import new_id
+from api.guards.files import MAX_BYTES, FileRejected
 from api.paykart import SourceUnavailable
+from api.receipts import store_receipt
 from api.refunds.matching import load_payments
 
 router = APIRouter(tags=["customer"])
@@ -139,45 +136,8 @@ async def upload_receipt(
         raise HTTPException(429, "You are uploading files very quickly. Wait a minute and try again.")
     content = await file.read(MAX_BYTES + 1)
     try:
-        receipt = await asyncio.to_thread(read_receipt, content)
+        return await store_receipt(
+            services.db, services.llm, services.settings.agent_version, case, file.filename, content
+        )
     except FileRejected as exc:
         raise HTTPException(422, str(exc)) from exc
-
-    text, usage = receipt.text, None
-    if not text and receipt.media_type != "application/pdf":
-        try:
-            raw, usage = await services.llm.read_image(content, receipt.media_type)
-            text = safe_text(raw)
-        except (ModelUnavailable, ModelOutputInvalid):
-            text = ""  # unreadable: kept for the reviewer, never used as evidence
-    async with services.db.service() as conn:
-        if usage and usage.input_tokens:
-            await _record_usage(conn, case, services, usage)
-        row = await one(
-            conn,
-            "INSERT INTO app.dispute_files (id, dispute_id, customer_id, filename, media_type, size_bytes, "
-            "sha256, content, status, extracted_text) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
-            "ON CONFLICT (dispute_id, sha256) DO UPDATE SET filename = excluded.filename "
-            "RETURNING id, filename, size_bytes, status, created_at",
-            (new_id("FIL"), dispute_id, case["customer_id"], _safe_name(file.filename), receipt.media_type,
-             len(content), hashlib.sha256(content).hexdigest(), content,
-             "readable" if text else "unreadable", text),
-        )  # fmt: skip
-    return row or {}
-
-
-async def _record_usage(conn: Any, case: dict[str, Any], services: Services, usage: Usage) -> None:
-    """Reading an image costs tokens, so it counts towards the same budgets as a run."""
-    await conn.execute(
-        "INSERT INTO app.agent_runs (id, dispute_id, customer_id, agent_version, prompt_version, provider, "
-        "model, status, input_tokens, cached_tokens, output_tokens, cost_usd, finished_at) "
-        "VALUES (%s, %s, %s, %s, 'read-image', %s, %s, 'completed', %s, %s, %s, %s, now())",
-        (new_id("RUN"), case["id"], case["customer_id"], services.settings.agent_version,
-         services.llm.provider, usage.model, usage.input_tokens, usage.cached_tokens,
-         usage.output_tokens, usage.cost_usd),
-    )  # fmt: skip
-
-
-def _safe_name(name: str | None) -> str:
-    kept = "".join(c for c in (name or "receipt") if c.isalnum() or c in " ._-()").strip(" .")
-    return kept[-80:] or "receipt"

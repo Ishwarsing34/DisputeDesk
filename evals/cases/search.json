@@ -1,0 +1,102 @@
+[
+ {
+  "question": "What counts as a duplicate charge?",
+  "clause": "2.1"
+ },
+ {
+  "question": "same order charged twice within ten minutes",
+  "clause": "2.1"
+ },
+ {
+  "question": "two payments with different order numbers",
+  "clause": "2.2"
+ },
+ {
+  "question": "separate purchases at the same shop",
+  "clause": "2.2"
+ },
+ {
+  "question": "I bought the same thing twice on purpose",
+  "clause": "2.2"
+ },
+ {
+  "question": "the second payment failed",
+  "clause": "2.3"
+ },
+ {
+  "question": "payment still pending, not captured",
+  "clause": "2.3"
+ },
+ {
+  "question": "we found only one payment",
+  "clause": "2.4"
+ },
+ {
+  "question": "no matching second payment on the account",
+  "clause": "2.4"
+ },
+ {
+  "question": "app created a second order by retry",
+  "clause": "2.5"
+ },
+ {
+  "question": "app retry made a new order number",
+  "clause": "2.5"
+ },
+ {
+  "question": "three payments for one order",
+  "clause": "2.6"
+ },
+ {
+  "question": "charged four times for the same order",
+  "clause": "2.6"
+ },
+ {
+  "question": "refund the second payment of a duplicate",
+  "clause": "3.1"
+ },
+ {
+  "question": "how long does the refund take to arrive",
+  "clause": "3.1"
+ },
+ {
+  "question": "duplicate has already been refunded",
+  "clause": "3.2"
+ },
+ {
+  "question": "customer asks again after refund",
+  "clause": "3.2"
+ },
+ {
+  "question": "part of the payment was refunded",
+  "clause": "3.3"
+ },
+ {
+  "question": "customer opened a bank chargeback",
+  "clause": "3.4"
+ },
+ {
+  "question": "dispute raised with the bank",
+  "clause": "3.4"
+ },
+ {
+  "question": "how many days do I have to report a duplicate",
+  "clause": "4.1"
+ },
+ {
+  "question": "claim came after the time limit",
+  "clause": "4.1"
+ },
+ {
+  "question": "largest refund allowed without a reviewer",
+  "clause": "4.2"
+ },
+ {
+  "question": "is a receipt enough proof",
+  "clause": "4.3"
+ },
+ {
+  "question": "I disagree with the decision, how do I appeal",
+  "clause": "5.1"
+ }
+]

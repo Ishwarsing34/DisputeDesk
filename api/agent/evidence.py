@@ -48,10 +48,10 @@ def for_model(payments: list[Payment], now: datetime) -> dict[str, Any]:
     }
 
 
-def search_query(payments: list[Payment], now: datetime) -> str:
-    """A policy question written from the records. The customer's words never reach the search."""
+def search_queries(payments: list[Payment], now: datetime) -> list[str]:
+    """Policy questions written from the records. The customer's words never reach the search."""
     if len(payments) < 2:
-        return "no second payment found, only one matching payment in the records, no duplicate charge"
+        return ["no second payment found, only one matching payment in the records, no duplicate charge"]
     parts = []
     if any(p.chargeback_open for p in payments):
         parts.append("customer raised a bank chargeback")
@@ -67,9 +67,12 @@ def search_query(payments: list[Payment], now: datetime) -> str:
         parts.append("failed or pending payment has not been collected")
     if len(payments) > 2:
         parts.append("three or more payments match")
+    if not parts:  # looks like a true duplicate, so the refund clause must be found even if it is late
+        parts.append("duplicate charge: two captured payments against the same order number")
+        parts.append("keep the first payment and refund the later one in full")
     if (now - max(p.created_at for p in payments)).days >= 28:
         parts.append("time limit for claims, duplicate reported late within days")
-    return "; ".join(parts) or "refund the later payment of a duplicate charge on the same order number"
+    return parts
 
 
 def narrow(groups: list[list[Payment]], hints: Classification, message: str) -> list[list[Payment]]:

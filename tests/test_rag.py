@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime
 
 import httpx
 import pytest
@@ -71,3 +71,35 @@ async def test_provider_outage_is_reported(db, cache, indexed):
     voyage = VoyageEmbedder("k", transport=httpx.MockTransport(lambda r: httpx.Response(500)))
     with pytest.raises(SearchUnavailable):
         await PolicySearch(db, cache, voyage).search("anything new", NEW)
+
+
+async def test_the_deciding_clause_is_found_for_every_situation(search):
+    """If this clause is missing, a clear case would wait for a person for no reason."""
+    from api.agent.evidence import search_queries
+    from api.refunds.rules import Payment, assess, policy_day
+    from data.world import World
+
+    now = datetime(2026, 12, 20, 6, 30, tzinfo=UTC)
+
+    for days in (1, 27, 29, 40, 48, 55, 59):
+        for plant in (
+            "plant_duplicate",
+            "plant_separate_orders",
+            "plant_app_retry",
+            "plant_three",
+            "pending",
+        ):
+            world = World(1, now, "RAG")
+            customer = world.customer()
+            if plant == "pending":
+                rows = world.plant_uncaptured(customer, "Chai Point", 500, "pending", days_ago=days)
+            else:
+                rows = getattr(world, plant)(customer, "Chai Point", 500, days_ago=days)
+            payments = [
+                Payment(r.id, r.customer_id, r.order_id, r.retry_of_order_id or r.order_id, r.merchant,
+                        r.amount_paise, r.status, 0, None, False, r.created_at)
+                for r in rows
+            ]  # fmt: skip
+            verdict = assess(payments, now)
+            hits = await search.search_all(search_queries(payments, now), policy_day(payments[-1]))
+            assert verdict.clause_id in {h.clause_id for h in hits}, (plant, days, verdict.reason)

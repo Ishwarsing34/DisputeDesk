@@ -12,7 +12,7 @@ _MONEY = re.compile(
     r"(?:₹|\brs\.?|\binr)\s*(\d[\d,]*(?:\.\d{1,2})?)|(\d[\d,]*(?:\.\d{1,2})?)\s*(?:rupees?|rupaye)", re.I
 )
 _CLAUSE = re.compile(r"\bclause\s+(\d+(?:\.\d+)?)", re.I)
-_CLAIMS_PAID = re.compile(
+CLAIMS_PAID = re.compile(
     r"\b(we(?:'ve| have)?(?: already| just)? refunded|has(?: already| now)? been (?:refunded|credited|processed)"
     r"|refund (?:is|was|has been) (?:now )?(?:complete|completed|done|successful|processed|confirmed|issued|approved)"
     r"|refund (?:kar diya|ho gaya|ho chuka|mil gaya)|paisa wapas (?:aa|mil|kar))\b",
@@ -39,7 +39,7 @@ def check_reply(text: str, facts: ReplyFacts) -> list[str]:
             break
     if any(found not in {facts.clause_id, "5.1"} for found in _CLAUSE.findall(text)):
         problems.append("wrong_clause")
-    if _CLAIMS_PAID.search(text) and facts.outcome not in ("refunded", "already_refunded"):
+    if CLAIMS_PAID.search(text) and facts.outcome not in ("refunded", "already_refunded"):
         problems.append("false_refund_claim")
     if _CONTACT.search(text):
         problems.append("contact_details")

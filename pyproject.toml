@@ -34,7 +34,8 @@ dev = [
     "pytest-xdist>=3.9.0",
 ]
 # Model-judged metrics. Heavy, and useless without an LLM key, so not installed by default.
-judge = ["deepeval>=4.3", "deepteam>=1.0.10"]
+# DeepTeam forgets to declare sentry-sdk and breaks with version 3. We turn its telemetry off.
+judge = ["deepeval>=4.3", "deepteam>=1.0.10", "sentry-sdk>=2,<3"]
 
 [tool.uv]
 package = false
@@ -62,7 +63,7 @@ ignore = ["B008", "E501", "S311", "RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S"]
-"evals/**" = ["S101"]
+"evals/**" = ["S101", "S603", "S607"]
 
 [tool.mypy]
 python_version = "3.13"

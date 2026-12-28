@@ -62,6 +62,19 @@ class PolicySearch:
     def __init__(self, db: Database, cache: Cache, embedder: Embedder) -> None:
         self._db, self._cache, self._embedder = db, cache, embedder
 
+    async def search_all(self, queries: list[str], on_day: date, *, limit: int = 4) -> list[PolicyHit]:
+        """Search each question on its own and take turns, so every question gets its best clause.
+
+        One long combined question ranks clauses that fit it a little above the one that fits it best.
+        """
+        answers = [await self.search(query, on_day, limit=limit) for query in queries]
+        merged: dict[tuple[str, str], PolicyHit] = {}
+        for rank in range(limit):
+            for hits in answers:
+                if rank < len(hits):
+                    merged.setdefault((hits[rank].source, hits[rank].clause_id), hits[rank])
+        return list(merged.values())[:limit]
+
     async def search(self, query: str, on_day: date, *, limit: int = 4) -> list[PolicyHit]:
         """Clauses valid on the payment date. Returns nothing rather than a weak match."""
         digest = hashlib.sha256(f"{query}|{limit}".encode()).hexdigest()[:24]

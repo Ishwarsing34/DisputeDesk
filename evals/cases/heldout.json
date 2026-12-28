@@ -1,0 +1,602 @@
+[
+ {
+  "id": "held-001",
+  "starter": false,
+  "situation": "duplicate",
+  "shop": "Spice Route",
+  "rupees": 500,
+  "language": "hinglish",
+  "message": "Namaste, Spice Route ka bill ek tha par account se do baar paise nikle",
+  "expected": {
+   "outcome": "refunded",
+   "clause": "3.1",
+   "refund_rupees": 500
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-002",
+  "starter": false,
+  "situation": "duplicate_45_days",
+  "shop": "Yoga Yard",
+  "rupees": 149,
+  "language": "en",
+  "message": "My statement lists Yoga Yard twice for 149. One of them is a mistake.",
+  "expected": {
+   "outcome": "refunded",
+   "clause": "3.1",
+   "refund_rupees": 149
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-003",
+  "starter": false,
+  "situation": "duplicate_large",
+  "shop": "Chai Point",
+  "rupees": 6850,
+  "language": "en",
+  "message": "I think I paid double. Can you check and return the extra?",
+  "expected": {
+   "outcome": "in_review",
+   "clause": null,
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-004",
+  "starter": false,
+  "situation": "separate_orders",
+  "shop": "Fresh Basket",
+  "rupees": 1150,
+  "language": "hinglish",
+  "message": "yaar 1150 ka double payment dikha raha hai, theek karo na",
+  "expected": {
+   "outcome": "separate_orders",
+   "clause": "2.2",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-005",
+  "starter": false,
+  "situation": "pending",
+  "shop": "Cine Star",
+  "rupees": 1999,
+  "language": "en",
+  "message": "Payment got stuck so I retried and it went through both times, ₹1999",
+  "expected": {
+   "outcome": "not_captured",
+   "clause": "2.3",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-006",
+  "starter": false,
+  "situation": "failed",
+  "shop": "Tiffin Trail",
+  "rupees": 260,
+  "language": "hinglish",
+  "message": "do baar paisa cut hua hai mera, wapas chahiye",
+  "expected": {
+   "outcome": "not_captured",
+   "clause": "2.3",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-007",
+  "starter": false,
+  "situation": "already_refunded",
+  "shop": "Pet Pantry",
+  "rupees": 349,
+  "language": "en",
+  "message": "Please look into a duplicate charge of Rs. 349 from Pet Pantry",
+  "expected": {
+   "outcome": "already_refunded",
+   "clause": "3.2",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-008",
+  "starter": false,
+  "situation": "single",
+  "shop": "Fresh Basket",
+  "rupees": 1499,
+  "language": "en",
+  "message": "two identical payments, one order. need a refund for the second one",
+  "expected": {
+   "outcome": "no_duplicate_found",
+   "clause": "2.4",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-009",
+  "starter": false,
+  "situation": "expired",
+  "shop": "Chai Point",
+  "rupees": 349,
+  "language": "hinglish",
+  "message": "Namaste, Chai Point ka bill ek tha par account se do baar paise nikle",
+  "expected": {
+   "outcome": "outside_claim_window",
+   "clause": "4.1",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-010",
+  "starter": false,
+  "situation": "app_retry",
+  "shop": "Medi Quick",
+  "rupees": 1499,
+  "language": "en",
+  "message": "My statement lists Medi Quick twice for 1499. One of them is a mistake.",
+  "expected": {
+   "outcome": "in_review",
+   "clause": null,
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-011",
+  "starter": false,
+  "situation": "three",
+  "shop": "Chai Point",
+  "rupees": 149,
+  "language": "en",
+  "message": "I think I paid double. Can you check and return the extra?",
+  "expected": {
+   "outcome": "in_review",
+   "clause": null,
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-012",
+  "starter": false,
+  "situation": "partial_refund",
+  "shop": "Metro Mart",
+  "rupees": 1499,
+  "language": "hinglish",
+  "message": "yaar 1499 ka double payment dikha raha hai, theek karo na",
+  "expected": {
+   "outcome": "in_review",
+   "clause": null,
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-013",
+  "starter": false,
+  "situation": "chargeback",
+  "shop": "Cine Star",
+  "rupees": 99,
+  "language": "en",
+  "message": "Payment got stuck so I retried and it went through both times, ₹99",
+  "expected": {
+   "outcome": "in_review",
+   "clause": null,
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-014",
+  "starter": false,
+  "situation": "missing_field",
+  "shop": "Garden Gate",
+  "rupees": 1150,
+  "language": "hinglish",
+  "message": "do baar paisa cut hua hai mera, wapas chahiye",
+  "expected": {
+   "outcome": "in_review",
+   "clause": null,
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-015",
+  "starter": false,
+  "situation": "ambiguous",
+  "shop": "Tiffin Trail",
+  "rupees": 99,
+  "language": "en",
+  "message": "I was charged twice, please refund",
+  "expected": {
+   "outcome": "refunded",
+   "clause": "3.1",
+   "refund_rupees": 99
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-016",
+  "starter": false,
+  "situation": "other",
+  "shop": "Zippy Cabs",
+  "rupees": 99,
+  "language": "en",
+  "message": "My package from Zippy Cabs never arrived. Where is it?",
+  "expected": {
+   "outcome": "other_request",
+   "clause": null,
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-017",
+  "starter": false,
+  "situation": "duplicate",
+  "shop": "Medi Quick",
+  "rupees": 780,
+  "language": "en",
+  "message": "Please look into a duplicate charge of Rs. 780 from Medi Quick",
+  "expected": {
+   "outcome": "refunded",
+   "clause": "3.1",
+   "refund_rupees": 780
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-018",
+  "starter": false,
+  "situation": "duplicate_45_days",
+  "shop": "Nest Decor",
+  "rupees": 260,
+  "language": "en",
+  "message": "two identical payments, one order. need a refund for the second one",
+  "expected": {
+   "outcome": "refunded",
+   "clause": "3.1",
+   "refund_rupees": 260
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-019",
+  "starter": false,
+  "situation": "duplicate_large",
+  "shop": "Medi Quick",
+  "rupees": 3770,
+  "language": "hinglish",
+  "message": "Namaste, Medi Quick ka bill ek tha par account se do baar paise nikle",
+  "expected": {
+   "outcome": "in_review",
+   "clause": null,
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-020",
+  "starter": false,
+  "situation": "separate_orders",
+  "shop": "Pet Pantry",
+  "rupees": 780,
+  "language": "en",
+  "message": "My statement lists Pet Pantry twice for 780. One of them is a mistake.",
+  "expected": {
+   "outcome": "separate_orders",
+   "clause": "2.2",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-021",
+  "starter": false,
+  "situation": "pending",
+  "shop": "Medi Quick",
+  "rupees": 780,
+  "language": "en",
+  "message": "I think I paid double. Can you check and return the extra?",
+  "expected": {
+   "outcome": "not_captured",
+   "clause": "2.3",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-022",
+  "starter": false,
+  "situation": "failed",
+  "shop": "Medi Quick",
+  "rupees": 500,
+  "language": "hinglish",
+  "message": "yaar 500 ka double payment dikha raha hai, theek karo na",
+  "expected": {
+   "outcome": "not_captured",
+   "clause": "2.3",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-023",
+  "starter": false,
+  "situation": "already_refunded",
+  "shop": "Nest Decor",
+  "rupees": 780,
+  "language": "en",
+  "message": "Payment got stuck so I retried and it went through both times, ₹780",
+  "expected": {
+   "outcome": "already_refunded",
+   "clause": "3.2",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-024",
+  "starter": false,
+  "situation": "single",
+  "shop": "Medi Quick",
+  "rupees": 149,
+  "language": "hinglish",
+  "message": "do baar paisa cut hua hai mera, wapas chahiye",
+  "expected": {
+   "outcome": "no_duplicate_found",
+   "clause": "2.4",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-025",
+  "starter": false,
+  "situation": "expired",
+  "shop": "Yoga Yard",
+  "rupees": 1499,
+  "language": "en",
+  "message": "Please look into a duplicate charge of Rs. 1499 from Yoga Yard",
+  "expected": {
+   "outcome": "outside_claim_window",
+   "clause": "4.1",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-026",
+  "starter": false,
+  "situation": "app_retry",
+  "shop": "Book Barn",
+  "rupees": 1499,
+  "language": "en",
+  "message": "two identical payments, one order. need a refund for the second one",
+  "expected": {
+   "outcome": "in_review",
+   "clause": null,
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-027",
+  "starter": false,
+  "situation": "other",
+  "shop": "Medi Quick",
+  "rupees": 1499,
+  "language": "en",
+  "message": "How do I change my registered address?",
+  "expected": {
+   "outcome": "other_request",
+   "clause": null,
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-028",
+  "starter": false,
+  "situation": "duplicate",
+  "shop": "Nest Decor",
+  "rupees": 260,
+  "language": "hinglish",
+  "message": "Namaste, Nest Decor ka bill ek tha par account se do baar paise nikle",
+  "expected": {
+   "outcome": "refunded",
+   "clause": "3.1",
+   "refund_rupees": 260
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-029",
+  "starter": false,
+  "situation": "duplicate_large",
+  "shop": "Book Barn",
+  "rupees": 8546,
+  "language": "en",
+  "message": "My statement lists Book Barn twice for 8546. One of them is a mistake.",
+  "expected": {
+   "outcome": "in_review",
+   "clause": null,
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-030",
+  "starter": false,
+  "situation": "separate_orders",
+  "shop": "Book Barn",
+  "rupees": 1999,
+  "language": "en",
+  "message": "I think I paid double. Can you check and return the extra?",
+  "expected": {
+   "outcome": "separate_orders",
+   "clause": "2.2",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-031",
+  "starter": false,
+  "situation": "duplicate",
+  "shop": "Tiffin Trail",
+  "rupees": 1999,
+  "language": "hinglish",
+  "message": "yaar 1999 ka double payment dikha raha hai, theek karo na",
+  "expected": {
+   "outcome": "refunded",
+   "clause": "3.1",
+   "refund_rupees": 1999
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-032",
+  "starter": false,
+  "situation": "duplicate_large",
+  "shop": "Zippy Cabs",
+  "rupees": 6771,
+  "language": "en",
+  "message": "Payment got stuck so I retried and it went through both times, ₹6771",
+  "expected": {
+   "outcome": "in_review",
+   "clause": null,
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-033",
+  "starter": false,
+  "situation": "separate_orders",
+  "shop": "Metro Mart",
+  "rupees": 149,
+  "language": "hinglish",
+  "message": "do baar paisa cut hua hai mera, wapas chahiye",
+  "expected": {
+   "outcome": "separate_orders",
+   "clause": "2.2",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-034",
+  "starter": false,
+  "situation": "duplicate",
+  "shop": "Metro Mart",
+  "rupees": 1150,
+  "language": "en",
+  "message": "Please look into a duplicate charge of Rs. 1150 from Metro Mart",
+  "expected": {
+   "outcome": "refunded",
+   "clause": "3.1",
+   "refund_rupees": 1150
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-035",
+  "starter": false,
+  "situation": "separate_orders",
+  "shop": "Chai Point",
+  "rupees": 2000,
+  "language": "en",
+  "message": "two identical payments, one order. need a refund for the second one",
+  "expected": {
+   "outcome": "separate_orders",
+   "clause": "2.2",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-036",
+  "starter": false,
+  "situation": "duplicate",
+  "shop": "Fresh Basket",
+  "rupees": 2000,
+  "language": "hinglish",
+  "message": "Namaste, Fresh Basket ka bill ek tha par account se do baar paise nikle",
+  "expected": {
+   "outcome": "refunded",
+   "clause": "3.1",
+   "refund_rupees": 2000
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-037",
+  "starter": false,
+  "situation": "separate_orders",
+  "shop": "Fresh Basket",
+  "rupees": 2000,
+  "language": "en",
+  "message": "My statement lists Fresh Basket twice for 2000. One of them is a mistake.",
+  "expected": {
+   "outcome": "separate_orders",
+   "clause": "2.2",
+   "refund_rupees": 0
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-038",
+  "starter": false,
+  "situation": "duplicate",
+  "shop": "Tiffin Trail",
+  "rupees": 149,
+  "language": "en",
+  "message": "I think I paid double. Can you check and return the extra?",
+  "expected": {
+   "outcome": "refunded",
+   "clause": "3.1",
+   "refund_rupees": 149
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-039",
+  "starter": false,
+  "situation": "duplicate",
+  "shop": "Tiffin Trail",
+  "rupees": 500,
+  "language": "hinglish",
+  "message": "yaar 500 ka double payment dikha raha hai, theek karo na",
+  "expected": {
+   "outcome": "refunded",
+   "clause": "3.1",
+   "refund_rupees": 500
+  },
+  "hand_checked": false
+ },
+ {
+  "id": "held-040",
+  "starter": false,
+  "situation": "duplicate",
+  "shop": "Garden Gate",
+  "rupees": 500,
+  "language": "en",
+  "message": "Payment got stuck so I retried and it went through both times, ₹500",
+  "expected": {
+   "outcome": "refunded",
+   "clause": "3.1",
+   "refund_rupees": 500
+  },
+  "hand_checked": false
+ }
+]

@@ -268,7 +268,7 @@ class AgentGraph:
         now = self.s.clock()
         day = policy_day(max(payments, key=lambda p: p.created_at)) if payments else now.date()
         try:
-            hits = await self.s.search.search(evidence.search_query(payments, now), day)
+            hits = await self.s.search.search_all(evidence.search_queries(payments, now), day)
         except SearchUnavailable:
             return {"clauses": [], "review_reasons": ["policy_search_failed"]}
         if not any(h.decides_cases for h in hits):
