@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "mock-paykart", "runtimeExecutable": "uv", "runtimeArgs": ["run", "python", "-m", "api.cli", "mock-paykart"], "port": 8481 },
+    { "name": "api", "runtimeExecutable": "uv", "runtimeArgs": ["run", "python", "-m", "api.cli", "serve"], "port": 8020 },
+    { "name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["--dir", "web", "start"], "port": 3020 }
+  ]
+}

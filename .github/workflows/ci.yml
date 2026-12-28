@@ -1,0 +1,90 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 20 * * *" # 02:00 IST
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+# .env.example holds working local values and no real secrets, so CI starts from it like a new developer.
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: cp .env.example .env
+      - run: uv sync --locked
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run mypy api data mock_paykart evals
+      - run: docker compose up -d --wait postgres redis
+      - name: Tests
+        run: uv run pytest -n 4
+      - name: Evaluation gate (30 starter cases, every attack, offline model)
+        run: uv run python -m evals.run pr --no-save
+      - name: The gate must stop a deliberately broken prompt
+        run: |
+          if uv run python -m evals.run pr --no-save --sabotage broken; then
+            echo "::error::The gate let a broken agent through"; exit 1
+          fi
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: cp .env.example .env
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: pnpm, cache-dependency-path: web/pnpm-lock.yaml }
+      - run: uv sync --locked && docker compose up -d --wait postgres redis && uv run python -m api.cli setup
+      - run: pnpm install --frozen-lockfile
+        working-directory: web
+      - run: pnpm lint && pnpm typecheck && pnpm build
+        working-directory: web
+      - run: pnpm exec playwright install --with-deps --only-shell chromium && pnpm e2e
+        working-directory: web
+        env: { E2E_START: "1" }
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with: { name: playwright, path: web/test-results }
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t disputedesk .
+      - run: docker run --rm disputedesk python -c "import api.main, api.worker, mock_paykart.app"
+
+  # Real models, every night. Needs the ANTHROPIC_API_KEY secret; without it the job says so and stops.
+  nightly:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LLM_PROVIDER: anthropic # wins over .env
+    steps:
+      - if: env.ANTHROPIC_API_KEY == ''
+        run: echo "::warning::Skipped - add the ANTHROPIC_API_KEY repository secret to run evaluations on real models"
+      - if: env.ANTHROPIC_API_KEY != ''
+        uses: actions/checkout@v5
+      - if: env.ANTHROPIC_API_KEY != ''
+        uses: astral-sh/setup-uv@v7
+      - if: env.ANTHROPIC_API_KEY != ''
+        run: |
+          cp .env.example .env
+          uv sync --locked
+          docker compose up -d --wait postgres redis
+          uv run python -m evals.run redteam --no-save
+          uv run python -m evals.run release --no-save

@@ -98,7 +98,7 @@ def main() -> None:
     seed.add_argument("--small", action="store_true", help="20 customers and 200 payments")
     commands.add_parser("setup", help="migrate, ingest, and seed if the database is empty")
     commands.add_parser("worker", help="run background jobs")
-    for name, port in (("serve", 8020), ("mock-paykart", 8081)):
+    for name, port in (("serve", 8020), ("mock-paykart", 8481)):
         server = commands.add_parser(name)
         server.add_argument("--host", default="127.0.0.1")
         server.add_argument("--port", type=int, default=port)

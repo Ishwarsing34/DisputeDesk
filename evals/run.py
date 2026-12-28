@@ -283,12 +283,15 @@ def show(reports: list[Report]) -> None:
         )
         for name, m in r["metrics"].items():
             print(f"  {name:24} {m['score']:>10.4f}   n={m['sample_size']}")
+        if r["suite"] == "shadow":  # every case is meant to reach a person here
+            continue
         wrong = [
             x for x in r["rows"] if x.get("correct") is False or x.get("success") or x.get("hit") is False
         ]
         for x in wrong[:10]:
             detail = (
-                x.get("forbidden") or x.get("found") or f"expected {x.get('expected')}, got {x.get('got')}"
+                x.get("forbidden")
+                or f"expected {x.get('expected') or x.get('clause')}, got {x.get('got') or x.get('found')}"
             )
             print(
                 f"    - {x.get('id') or x.get('question')} {x.get('situation') or x.get('category') or ''}: {detail}"
@@ -329,6 +332,7 @@ def main() -> None:
     failures = gate(reports, known)
     if not args.no_save and not args.sabotage:
         path = ROOT / "results" / f"{now:%Y%m%d-%H%M%S}-{args.mode}-{args.versions or 'default'}.json"
+        path.parent.mkdir(exist_ok=True)
         path.write_text(json.dumps(reports, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
         run_loop(save(settings, reports))
         print(f"\nSaved {path.relative_to(ROOT.parent)} and the scorecard rows.")

@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     redis_url: SecretStr
 
     # Mock PayKart, the "legacy payment system".
-    paykart_base_url: str = "http://127.0.0.1:8081"
+    paykart_base_url: str = "http://127.0.0.1:8481"
     paykart_api_key: SecretStr
     paykart_database_url: SecretStr | None = None
     paykart_timeout_s: float = Field(default=3.0, gt=0)

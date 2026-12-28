@@ -38,7 +38,7 @@ services:
       DATABASE_URL: postgresql://disputedesk_app:${APP_DB_PASSWORD:-localdev_app}@postgres:5432/disputedesk
       DATABASE_OWNER_URL: postgresql://disputedesk:${POSTGRES_OWNER_PASSWORD:-localdev}@postgres:5432/disputedesk
       REDIS_URL: redis://redis:6379/0
-      PAYKART_BASE_URL: http://mock-paykart:8081
+      PAYKART_BASE_URL: http://mock-paykart:8481
     depends_on:
       postgres: { condition: service_healthy }
 
