@@ -25,6 +25,8 @@ class Database:
             max_size=max_size,
             open=False,
             timeout=10,
+            # Replaces connections that died while idle, for example after a database restart.
+            check=AsyncConnectionPool.check_connection,
             kwargs={"row_factory": dict_row},
         )
 

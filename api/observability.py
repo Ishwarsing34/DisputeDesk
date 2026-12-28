@@ -1,5 +1,6 @@
 """Structured logs and traces. Neither may ever carry unmasked personal data or secrets."""
 
+import io
 import json
 import logging
 import sys
@@ -41,6 +42,8 @@ class JsonFormatter(logging.Formatter):
 
 
 def setup_logging(level: str) -> None:
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows would fail on the rupee sign and arrows
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(JsonFormatter())
     logging.basicConfig(level=level, handlers=[handler], force=True)

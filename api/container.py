@@ -79,6 +79,7 @@ class Container:
             min_size=1,
             max_size=max(2, settings.database_pool_size // 2),
             open=False,
+            check=AsyncConnectionPool.check_connection,
             kwargs={
                 "autocommit": True,
                 "prepare_threshold": 0,

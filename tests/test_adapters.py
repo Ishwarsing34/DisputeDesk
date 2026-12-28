@@ -1,15 +1,21 @@
 """Edges of the system: PayKart's odd records, the model provider, configuration, jobs and seed data."""
 
+import asyncio
 import json
+import os
+import subprocess
+import sys
 from datetime import UTC, datetime
 
 import httpx
 import httpx2
+import psycopg
 import pytest
 
 from api.agent.llm import AnthropicLLM, MockLLM, ModelOutputInvalid, ModelUnavailable, load_prompt, price
 from api.agent.schemas import Classification
 from api.config import ConfigError, load_settings
+from api.db.core import Database, must
 from api.paykart import IncompleteRecord, PayKart, SourceUnavailable, parse_payment
 from data.seed import demo_world
 from mock_paykart.app import Faults
@@ -227,3 +233,31 @@ def test_demo_world_is_repeatable_and_the_promised_size():
     assert first.payments == second.payments and first.customers == second.customers
     assert len(first.customers) == 200 and len(first.payments) == 5000
     assert len({p.id for p in first.payments}) == 5000
+
+
+async def test_a_database_restart_does_not_fail_the_next_request(urls):
+    """Every idle connection is cut, as a restart would. Nobody should notice."""
+    database = Database(urls["app"], max_size=2)
+    await database.open()
+    try:
+        async with database.service() as conn:
+            pid = (await must(conn, "SELECT pg_backend_pid() AS pid"))["pid"]
+        with psycopg.connect(urls["owner"], autocommit=True) as owner:
+            owner.execute("SELECT pg_terminate_backend(%s)", (pid,))
+        await asyncio.sleep(0.2)
+        async with database.service() as conn:
+            assert (await must(conn, "SELECT 1 AS alive"))["alive"] == 1
+    finally:
+        await database.close()
+
+
+def test_logs_survive_a_windows_console():
+    code = (
+        "import logging; from api.observability import setup_logging; setup_logging('INFO');"
+        "logging.getLogger('x').info('1.35s \u2190 job \u25cf \u20b9500')"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, env=os.environ | {"PYTHONIOENCODING": "cp1252"}
+    )
+    assert done.stderr == b""
+    assert "\u20b9500" in done.stdout.decode("utf-8")
