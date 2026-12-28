@@ -466,6 +466,7 @@ dev = [
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
+    { name = "pytest-xdist" },
     { name = "ruff" },
 ]
 judge = [
@@ -501,6 +502,7 @@ dev = [
     { name = "mypy", specifier = ">=1.18" },
     { name = "pytest", specifier = ">=9.2" },
     { name = "pytest-asyncio", specifier = ">=1.5" },
+    { name = "pytest-xdist", specifier = ">=3.9.0" },
     { name = "ruff", specifier = ">=0.14" },
 ]
 judge = [

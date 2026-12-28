@@ -16,6 +16,13 @@ log = logging.getLogger(__name__)
 _RELEASE = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) end return 0"
 
 
+async def _count(pipe: Any, name: str, window_s: int) -> tuple[int, bool]:
+    pipe.incr(name)
+    pipe.expire(name, window_s * 2)
+    count, expiry = await pipe.execute()
+    return count, expiry
+
+
 class LockUnavailable(Exception):
     """Redis could not be reached, so nobody can say who holds the lock."""
 
@@ -65,7 +72,7 @@ class Cache:
         name = f"rate:{key}:{window}"
         try:
             async with self._redis.pipeline(transaction=True) as pipe:
-                count, _ = await pipe.incr(name).expire(name, window_s * 2).execute()
+                count, _ = await _count(pipe, name, window_s)
             return int(count) <= limit
         except (RedisError, OSError):
             seen_window, seen = self._local.get(key, (window, 0))

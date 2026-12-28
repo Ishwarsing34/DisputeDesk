@@ -31,7 +31,7 @@ def prepare_database(owner_url: str, app_url: str, paykart_url: str) -> None:
             exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone()
             verb = "ALTER" if exists else "CREATE"
             conn.execute(
-                sql.SQL(verb + " ROLE {} LOGIN PASSWORD {}").format(  # type: ignore[arg-type]
+                sql.SQL(verb + " ROLE {} LOGIN PASSWORD {}").format(
                     sql.Identifier(role), sql.Literal(password)
                 )
             )
@@ -45,7 +45,7 @@ def prepare_database(owner_url: str, app_url: str, paykart_url: str) -> None:
         owner_url, autocommit=True, prepare_threshold=0, row_factory=dict_row,
         options="-c search_path=agent_state",
     ) as conn:  # fmt: skip
-        PostgresSaver(conn).setup()  # type: ignore[arg-type]
+        PostgresSaver(conn).setup()
         conn.execute(
             f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA agent_state TO {APP_ROLE}"
         )

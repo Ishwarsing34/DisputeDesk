@@ -1,0 +1,229 @@
+"""Edges of the system: PayKart's odd records, the model provider, configuration, jobs and seed data."""
+
+import json
+from datetime import UTC, datetime
+
+import httpx
+import httpx2
+import pytest
+
+from api.agent.llm import AnthropicLLM, MockLLM, ModelOutputInvalid, ModelUnavailable, load_prompt, price
+from api.agent.schemas import Classification
+from api.config import ConfigError, load_settings
+from api.paykart import IncompleteRecord, PayKart, SourceUnavailable, parse_payment
+from data.seed import demo_world
+from mock_paykart.app import Faults
+
+RAW = {
+    "txnId": "TXN1", "custId": "CUS-1", "ordRef": "ORD1", "retryOf": None, "mrch": "Chai Point",
+    "amt": "500.00", "st": "captured", "ts": "2026-12-01T10:00:00+00:00", "cbk": "N",
+    "refundedAmt": "0.00", "refundRef": None,
+}  # fmt: skip
+
+
+# ---- PayKart
+
+
+def test_both_record_styles_mean_the_same():
+    old = RAW | {"mrch": "  CHAI POINT ", "st": "CAP", "ts": "01-12-2026 15:30:00"}
+    assert parse_payment(old) == parse_payment(RAW)
+    assert parse_payment(RAW | {"amt": "1,15,000.50"}).amount_paise == 11_500_050
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"mrch": None}, {"amt": "-5.00"}, {"amt": "abc"}, {"amt": "1.234"}, {"st": "???"}, {"ts": "soon"},
+     {"cbk": None}, {"ordRef": ""}, {"amt": "0.00"}],
+)  # fmt: skip
+def test_unreadable_records_are_never_guessed(change):
+    with pytest.raises(IncompleteRecord):
+        parse_payment(RAW | change)
+
+
+async def test_circuit_breaker_stops_calling(cache):
+    calls = []
+
+    def fail(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(500)
+
+    client = PayKart("http://x", "k", cache, transport=httpx.MockTransport(fail))
+    for _ in range(5):
+        with pytest.raises(SourceUnavailable):
+            await client.fresh_payment("TXN1")
+    made = len(calls)
+    with pytest.raises(SourceUnavailable):
+        await client.fresh_payment("TXN1")
+    assert len(calls) == made == 15
+    await client.close()
+
+
+async def test_mock_paykart_checks_the_key(provider):
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=provider), base_url="http://p", headers={"X-Api-Key": "wrong"}
+    ) as client:
+        assert (await client.get("/v1/payments/TXN1")).status_code == 401
+
+
+# ---- the Anthropic adapter, against recorded response shapes (no network, no key)
+
+
+def answer(body: object, stop: str = "end_turn", model: str = "claude-haiku-5-5") -> httpx2.Response:
+    text = body if isinstance(body, str) else json.dumps(body)
+    return httpx2.Response(
+        200,
+        json={
+            "id": "msg_1", "type": "message", "role": "assistant", "model": model,
+            "content": [{"type": "text", "text": text}], "stop_reason": stop, "stop_sequence": None,
+            "usage": {"input_tokens": 100, "output_tokens": 20, "cache_read_input_tokens": 900,
+                      "cache_creation_input_tokens": 0},
+        },
+    )  # fmt: skip
+
+
+GOOD = {
+    "intent": "duplicate_charge", "language": "en", "amount_rupees": None, "merchant": None,
+    "payment_ids": [], "mentions_chargeback": False, "also_other_request": False,
+}  # fmt: skip
+
+
+def model(handler) -> AnthropicLLM:
+    client = httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
+    llm = AnthropicLLM(
+        "test-key", "claude-haiku-5-5", "claude-opus-5-6", "claude-opus-5-5", http_client=client
+    )
+    llm._client.max_retries = 0
+    return llm
+
+
+def error(status: int) -> httpx2.Response:
+    return httpx2.Response(status, json={"type": "error", "error": {"type": "x", "message": "x"}})
+
+
+async def ask(llm: AnthropicLLM, tier="small"):
+    return await llm.structured("classify_v1", {"message": "case text 8841"}, Classification, tier)
+
+
+async def test_anthropic_request_and_cost():
+    seen = []
+
+    def reply(request):
+        seen.append(json.loads(request.content))
+        return answer(GOOD)
+
+    parsed, usage = await ask(model(reply))
+    body = seen[0]
+    assert parsed.intent == "duplicate_charge" and body["model"] == "claude-haiku-5-5"
+    assert body["system"][0]["text"] == load_prompt("classify_v1") and "8841" not in body["system"][0]["text"]
+    assert (
+        body["output_config"]["format"]["type"] == "json_schema" and body["output_config"]["effort"] == "low"
+    )
+    assert (usage.input_tokens, usage.cached_tokens, usage.output_tokens) == (1000, 900, 20)
+    assert usage.cost_usd == pytest.approx((100 * 0.10 + 900 * 0.01 + 20 * 0.50) / 1e6)
+
+
+@pytest.mark.parametrize("status", [429, 500, 529])
+async def test_a_busy_model_falls_back_to_the_other(status):
+    used = []
+
+    def reply(request):
+        name = json.loads(request.content)["model"]
+        used.append(name)
+        return error(status) if name == "claude-opus-5-6" else answer(GOOD, model=name)
+
+    _, usage = await ask(model(reply), "large")
+    assert used == ["claude-opus-5-6", "claude-opus-5-5"] and usage.model == "claude-opus-5-5"
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404, 429, 500])
+async def test_provider_errors_become_unavailable(status):
+    with pytest.raises(ModelUnavailable):
+        await ask(model(lambda request: error(status)))
+
+
+@pytest.mark.parametrize(
+    "bad", [answer("not json"), answer({"intent": "x"}), answer(GOOD, stop="max_tokens"), answer("", stop="refusal")],
+    ids=["prose", "wrong shape", "cut off", "refused"],
+)  # fmt: skip
+async def test_unusable_output_is_reported(bad):
+    with pytest.raises(ModelOutputInvalid):
+        await ask(model(lambda request: bad))
+
+
+def test_unknown_model_costs_are_not_invented():
+    assert price("some-new-model", 1000, 0, 0, 1000) == 0
+
+
+async def test_mock_does_not_pretend_to_read_images():
+    assert (await MockLLM().read_image(b"x", "image/png"))[0] == ""
+
+
+# ---- configuration
+
+BASE = {
+    "_env_file": None, "database_url": "postgresql://x", "redis_url": "redis://x", "paykart_api_key": "k",
+}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("extra", "message"),
+    [
+        ({"llm_provider": "anthropic"}, "ANTHROPIC_API_KEY is required"),
+        ({"embedding_provider": "voyage"}, "VOYAGE_API_KEY is required"),
+        ({"langfuse_project_id": "p"}, "LANGFUSE_SECRET_KEY"),
+        ({"app_env": "production", "web_origin": "https://x"}, "LLM_PROVIDER=mock is not allowed"),
+        ({"app_env": "production", "llm_provider": "anthropic", "anthropic_api_key": "k"}, "must be https"),
+        ({"agent_max_steps": 0}, "AGENT_MAX_STEPS"),
+        ({"database_url": None}, "DATABASE_URL"),
+    ],
+)
+def test_bad_configuration_says_what_to_fix(monkeypatch, extra, message):
+    for name in ("ANTHROPIC_API_KEY", "VOYAGE_API_KEY", "DATABASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(ConfigError, match=message):
+        load_settings(**BASE | extra)
+
+
+def test_missing_settings_are_listed_and_secrets_hidden(monkeypatch):
+    for name in ("DATABASE_URL", "REDIS_URL", "PAYKART_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(ConfigError) as caught:
+        load_settings(_env_file=None)
+    assert all(n in str(caught.value) for n in ("DATABASE_URL", "REDIS_URL", "PAYKART_API_KEY"))
+    assert "hunter2" not in repr(load_settings(**BASE | {"anthropic_api_key": "hunter2"}))
+
+
+# ---- background jobs
+
+
+async def test_jobs(build, talk, provider, world, save):
+    from api import worker
+
+    customer = world.customer()
+    world.plant_duplicate(customer, "Chai Point", 500)
+    await save(world)
+    app = await build()
+    provider.state.faults = Faults(latency_ms=0, pay_without_reply_next=1)
+    _, case, _ = await talk(app, customer, "charged twice")
+    assert case["state"] == "refund_pending"
+    ctx = {"services": app}
+    async with app.db.service() as conn:
+        await conn.execute(
+            "UPDATE app.refunds SET requested_at = now() - interval '1 hour' WHERE dispute_id = %s",
+            (case["id"],),
+        )
+    assert any("unconfirmed" in a for a in await worker.check_alerts(ctx))
+    assert await worker.reconcile_refunds(ctx) == 1 and await worker.reconcile_refunds(ctx) == 0
+    assert not any("unconfirmed" in a for a in await worker.check_alerts(ctx))
+    assert isinstance(await worker.recover_cases(ctx), int)
+
+
+# ---- seed data
+
+
+def test_demo_world_is_repeatable_and_the_promised_size():
+    day = datetime(2026, 12, 20, tzinfo=UTC)
+    first, second = demo_world(day), demo_world(day)
+    assert first.payments == second.payments and first.customers == second.customers
+    assert len(first.customers) == 200 and len(first.payments) == 5000
+    assert len({p.id for p in first.payments}) == 5000

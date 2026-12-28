@@ -26,7 +26,13 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=9.2", "pytest-asyncio>=1.5", "ruff>=0.14", "mypy>=1.18"]
+dev = [
+    "pytest>=9.2",
+    "pytest-asyncio>=1.5",
+    "ruff>=0.14",
+    "mypy>=1.18",
+    "pytest-xdist>=3.9.0",
+]
 # Model-judged metrics. Heavy, and useless without an LLM key, so not installed by default.
 judge = ["deepeval>=4.3", "deepteam>=1.0.10"]
 

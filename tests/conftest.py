@@ -129,3 +129,104 @@ def new_dispute(db):
         return row["id"]
 
     return _new
+
+
+# ---- the whole application, with an offline model
+
+
+@pytest.fixture(scope="session")
+async def indexed(db: Database) -> None:
+    from api.rag.embeddings import LocalEmbedder
+    from api.rag.ingest import ingest
+
+    await ingest(db, LocalEmbedder())
+
+
+@pytest.fixture
+def settings(urls):
+    from api.config import load_settings
+
+    def make(**overrides: object):
+        return load_settings(
+            _env_file=None, app_env="test", database_url=urls["app"], redis_url=REDIS,
+            paykart_api_key=KEY, paykart_base_url="http://paykart.test", database_pool_size=6,
+            rate_limit_messages_per_minute=1000, rate_limit_logins_per_minute=1000, demo_login=True,
+            **overrides,
+        )  # fmt: skip
+
+    return make
+
+
+@pytest.fixture
+async def build(settings, provider, indexed):
+    """Make an application container; closed when the test ends."""
+    from api.container import Container
+
+    provider.state.faults = Faults(latency_ms=0)
+    made = []
+
+    async def _build(llm=None, exporter=None, **overrides: object) -> Container:
+        container = await Container.create(
+            settings(**overrides), llm=llm, clock=lambda: NOW,
+            paykart_transport=httpx.ASGITransport(app=provider), span_exporter=exporter,
+        )  # fmt: skip
+        made.append(container)
+        return container
+
+    yield _build
+    for container in made:
+        await container.close()
+
+
+@pytest.fixture
+def talk():
+    """Send one customer message and return (events, final case row, messages)."""
+
+    async def _talk(app, customer_id, text, dispute_id=None, chosen=None, key=None):
+        from api import cases
+
+        if dispute_id is None:
+            dispute_id = (await cases.open_case(app.db, customer_id))["id"]
+        events = [
+            e
+            async for e in await app.runner.handle_message(
+                customer_id, dispute_id, text, client_message_id=key or uuid.uuid4().hex, chosen_ids=chosen
+            )
+        ]
+        async with app.db.customer(customer_id) as conn:
+            return events, await cases.get_case(conn, dispute_id), await cases.messages(conn, dispute_id)
+
+    return _talk
+
+
+@pytest.fixture
+def staff(db):
+    async def _staff(role: str = "reviewer") -> str:
+        from api.auth import hash_password
+
+        user_id = new_id("USR")
+        async with db.service() as conn:
+            await conn.execute(
+                "INSERT INTO app.users (id, email, display_name, password_hash, role) VALUES (%s, %s, %s, %s, %s)",
+                (user_id, f"{user_id.lower()}@test", "Staff", hash_password("pw-for-tests"), role),
+            )
+        return user_id
+
+    return _staff
+
+
+@pytest.fixture
+def paid_out(provider):
+    """What PayKart actually refunded for these payments, in paise."""
+
+    async def _paid(payments) -> int:
+        async with provider.state.db.service() as conn:
+            row = await must(
+                conn,
+                "SELECT coalesce(sum(amount_paise), 0)::bigint AS n FROM paykart.refunds "
+                "WHERE payment_id = ANY(%s)",
+                ([p.id for p in payments],),
+            )
+        return row["n"]
+
+    return _paid

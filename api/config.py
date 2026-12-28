@@ -59,6 +59,7 @@ class Settings(BaseSettings):
 
     # Demo accounts, created by the seed command
     demo_password: SecretStr | None = None
+    demo_login: bool = False  # one-click sign-in as a seeded customer or reviewer
 
     # Tracing
     langfuse_project_id: str | None = None
