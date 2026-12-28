@@ -59,6 +59,9 @@ flowchart LR
   The search now asks separate questions and merges the answers. The evaluation found this, not the unit tests.
 - **Harmless replies were blocked** because the output check read the word "order" as an order number.
 - **A reviewer's second click** on an approved case said "not allowed" instead of "already decided".
+- **Two chats opened by one customer could collide** while saving the same new payments, and one went to a reviewer for
+  no reason. The attack runs found it; a test now repeats the race.
+- **A database restart failed the next request.** Connections are now checked before use.
 - **The sign-in page hid a failed request**, leaving a blank space where the demo accounts belong.
 
 ## Run it

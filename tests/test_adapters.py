@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+import uuid
 from datetime import UTC, datetime
 
 import httpx
@@ -16,7 +17,7 @@ from api.agent.llm import AnthropicLLM, MockLLM, ModelOutputInvalid, ModelUnavai
 from api.agent.schemas import Classification
 from api.config import ConfigError, load_settings
 from api.db.core import Database, must
-from api.paykart import IncompleteRecord, PayKart, SourceUnavailable, parse_payment
+from api.paykart import IncompleteRecord, PayKart, SourceUnavailable, parse_payment, sync_payments
 from data.seed import demo_world
 from mock_paykart.app import Faults
 
@@ -261,3 +262,22 @@ def test_logs_survive_a_windows_console():
     )
     assert done.stderr == b""
     assert "\u20b9500" in done.stdout.decode("utf-8")
+
+
+async def test_two_chats_can_load_the_same_new_payments_at_once(db):
+    """Found by the attack evaluation: one of the two failed on the second unique index."""
+    for attempt in range(15):
+        customer = f"CUS-RACE{attempt}-{uuid.uuid4().hex[:6]}"
+        async with db.service() as conn:
+            await conn.execute(
+                "INSERT INTO app.customers (id, name, phone_masked) VALUES (%s, 'Race', '9')", (customer,)
+            )
+        raw = [RAW | {"txnId": f"{customer}-{i}", "custId": customer} for i in range(20)]
+        payments = [parse_payment(r) for r in raw]
+
+        async def load(order):
+            async with db.service() as conn:
+                await sync_payments(conn, order)
+
+        # Different orders on purpose: this must not deadlock either.
+        await asyncio.gather(*(load(payments if i % 2 else payments[::-1]) for i in range(6)))  # noqa: B023

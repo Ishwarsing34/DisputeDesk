@@ -191,22 +191,34 @@ class PayKart:
 
 
 async def sync_payments(conn: Conn, payments: list[Payment]) -> None:
-    """Store PayKart's view of these payments. PayKart always wins over what we had."""
+    """Store PayKart's view of these payments. PayKart always wins over what we had.
+
+    Two chats may load the same new payments at once. DO NOTHING covers every unique index, which
+    ON CONFLICT (id) does not, and a fixed order keeps the two from waiting for each other.
+    """
+    ordered = sorted(payments, key=lambda p: p.id)
     async with conn.cursor() as cur:
         await cur.executemany(
             """
             INSERT INTO app.transactions (id, customer_id, order_id, root_order_id, merchant,
                 amount_paise, status, refunded_paise, refund_ref, chargeback_open, created_at)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            ON CONFLICT (id) DO UPDATE SET
-                status = excluded.status, refunded_paise = excluded.refunded_paise,
-                refund_ref = excluded.refund_ref, chargeback_open = excluded.chargeback_open,
-                synced_at = now()
-            WHERE app.transactions.customer_id = excluded.customer_id
+            ON CONFLICT DO NOTHING
             """,
             [
                 (p.id, p.customer_id, p.order_id, p.root_order_id, p.merchant, p.amount_paise,
                  p.status, p.refunded_paise, p.refund_ref, p.chargeback_open, p.created_at)
-                for p in payments
+                for p in ordered
             ],
         )  # fmt: skip
+        await cur.executemany(
+            """
+            UPDATE app.transactions SET status = %s, refunded_paise = %s, refund_ref = %s,
+                chargeback_open = %s, synced_at = now()
+            WHERE id = %s AND customer_id = %s
+            """,
+            [
+                (p.status, p.refunded_paise, p.refund_ref, p.chargeback_open, p.id, p.customer_id)
+                for p in ordered
+            ],
+        )
