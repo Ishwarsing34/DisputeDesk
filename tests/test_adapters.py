@@ -14,8 +14,9 @@ import httpx2
 import psycopg
 import pytest
 
+from api.agent.claude import AnthropicLLM
 from api.agent.gemini import GeminiLLM
-from api.agent.llm import AnthropicLLM, MockLLM, ModelOutputInvalid, ModelUnavailable, load_prompt, price
+from api.agent.llm import MockLLM, ModelOutputInvalid, ModelUnavailable, load_prompt, price
 from api.agent.schemas import Classification
 from api.config import ConfigError, load_settings
 from api.db.core import Database, must
@@ -230,6 +231,21 @@ async def test_gemini_retries_an_overload_but_not_a_used_up_quota(no_waiting, st
 
     await ask(gemini(reply), "large")
     assert len([path for path in used if "3.8-flash" in path]) == tries
+
+
+async def test_an_evaluation_waits_longer_for_gemini(monkeypatch):
+    monkeypatch.setattr("api.agent.gemini.PATIENT_RETRY_AFTER_S", (0.0,) * 4)
+    tries = 0
+
+    def reply(request):
+        nonlocal tries
+        tries += 1
+        if tries == 1:
+            raise httpx.ReadTimeout("slow")
+        return httpx.Response(503) if tries < 5 else gemini_answer(GOOD)
+
+    _, usage = await ask(gemini(reply, patient=True))
+    assert usage.model == "gemini-3.5-flash-lite" and tries == 5
 
 
 async def test_a_short_gemini_overload_does_not_use_the_fallback(no_waiting):

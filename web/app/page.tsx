@@ -26,10 +26,17 @@ export default function SignIn() {
   const accounts = useApi<User[]>("/auth/demo-accounts");
   const [error, setError] = useState<ApiError>();
   const [busy, setBusy] = useState<string>();
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     if (user) router.replace(homeFor(user.role));
   }, [user, router]);
+
+  // The free demo server sleeps when nobody is using it.
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
 
   async function enter(path: string, body: object, key: string) {
     setBusy(key);
@@ -87,6 +94,11 @@ export default function SignIn() {
             <ErrorNotice error={accounts.error} onRetry={accounts.reload} />
           </div>
         )}
+        {slow && !accounts.data && !accounts.error && (
+          <p role="status" className="mb-5 rounded-lg border bg-muted p-3 text-sm">
+            Waking up the demo server. This can take about a minute.
+          </p>
+        )}
         {demo.length > 0 && (
           <section aria-labelledby="demo">
             <h2 id="demo" className="font-semibold">Try a demo account</h2>
@@ -128,7 +140,7 @@ export default function SignIn() {
             </Button>
           </div>
         </form>
-        <p className="mt-5 text-xs text-muted-foreground">PayKart is fictional. All payments here are synthetic and no real money moves.</p>
+        <p className="mt-5 text-xs text-muted-foreground">PayKart is fictional. All payments here are synthetic and no real money moves. Please do not type real personal details.</p>
       </div>
     </main>
   );

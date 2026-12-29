@@ -27,6 +27,8 @@ URL = "https://generativelanguage.googleapis.com"
 MAX_OUTPUT_TOKENS = 8000
 # "High demand" errors usually pass in seconds, and the fallback has a small daily quota on the free tier.
 RETRY_AFTER_S = (1.0, 3.0)
+# For evaluations, where nobody is waiting and one unanswered call spoils the run.
+PATIENT_RETRY_AFTER_S = (5.0, 15.0, 30.0, 60.0)
 
 
 class GeminiLLM:
@@ -41,11 +43,13 @@ class GeminiLLM:
         *,
         requests_per_minute: int | None = None,
         small_requests_per_minute: int | None = None,
+        patient: bool = False,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.small, self.large, self._fallback = small, large, fallback
         self._gap = 60 / requests_per_minute if requests_per_minute else 0.0
         self._small_gap = 60 / small_requests_per_minute if small_requests_per_minute else self._gap
+        self._patient = patient
         self._next: dict[str, float] = {}  # Google counts each model separately
         # The key goes in a header: in the address it would end up in logs.
         self._client = httpx.AsyncClient(
@@ -107,15 +111,19 @@ class GeminiLLM:
         raise ModelUnavailable("all models failed")
 
     async def _send(self, model: str, body: dict[str, Any]) -> httpx.Response:
-        for wait in (*RETRY_AFTER_S, None):
+        url = f"/v1beta/models/{model}:generateContent"
+        for wait in PATIENT_RETRY_AFTER_S if self._patient else RETRY_AFTER_S:
             await self._wait_for_turn(model)
-            response = await self._client.post(f"/v1beta/models/{model}:generateContent", json=body)
-            if (
-                response.status_code < 500 or wait is None
-            ):  # a used-up quota (429) does not come back in seconds
-                break
+            try:
+                response = await self._client.post(url, json=body)
+                if response.status_code < 500:  # a used-up quota (429) does not come back in seconds
+                    return response
+            except httpx.TransportError:
+                if not self._patient:  # a customer has already waited for the timeout
+                    raise
             await asyncio.sleep(wait)
-        return response
+        await self._wait_for_turn(model)
+        return await self._client.post(url, json=body)
 
     @staticmethod
     def _read(model: str, response: httpx.Response) -> tuple[str, Usage]:

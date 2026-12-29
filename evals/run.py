@@ -128,7 +128,7 @@ async def run_version(
 ) -> list[Report]:
     settings = settings.model_copy(update={"agent_version": version, "database_pool_size": 12})
     reports = []
-    watched = Watched(llm or build_llm(settings))
+    watched = Watched(llm or build_llm(settings, patient=True))
     async with application(settings, watched) as (app, provider):
         for suite in suites:
             attack = suite.startswith("attacks")

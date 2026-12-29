@@ -8,6 +8,8 @@ RUN uv sync --locked --no-default-groups --no-cache
 COPY api ./api
 COPY data ./data
 COPY mock_paykart ./mock_paykart
+# The app user cannot write here, so without this every start would compile again.
+RUN python -m compileall -q api data mock_paykart
 RUN useradd --no-create-home --uid 10001 app
 USER app
 EXPOSE 8020

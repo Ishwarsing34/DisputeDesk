@@ -13,7 +13,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from api.agent.gemini import GeminiLLM
 from api.agent.graph import AgentGraph, Services
-from api.agent.llm import LLM, AnthropicLLM, MockLLM
+from api.agent.llm import LLM, MockLLM
 from api.agent.runner import AgentRunner, RunLimits
 from api.agent.versions import VERSIONS
 from api.cache import Cache
@@ -30,8 +30,10 @@ from api.reviews import ReviewDesk
 Clock = Callable[[], datetime]
 
 
-def build_llm(settings: Settings) -> LLM:
+def build_llm(settings: Settings, *, patient: bool = False) -> LLM:
     if settings.llm_provider == "anthropic" and settings.anthropic_api_key:
+        from api.agent.claude import AnthropicLLM  # slow to load
+
         return AnthropicLLM(
             settings.anthropic_api_key.get_secret_value(),
             settings.llm_small_model,
@@ -46,6 +48,7 @@ def build_llm(settings: Settings) -> LLM:
             settings.llm_fallback_model,
             requests_per_minute=settings.llm_requests_per_minute,
             small_requests_per_minute=settings.llm_small_requests_per_minute,
+            patient=patient,
         )
     return MockLLM()
 

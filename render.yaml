@@ -1,0 +1,38 @@
+# The free demo on Render: one web service that runs the API, the worker and the mock PayKart together, plus Redis.
+# The database is on Neon and the website on Vercel. Steps: docs/deployment.md, "Free demo".
+services:
+  - type: web
+    name: disputedesk-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerCommand: python -m api.cli hosted --host 0.0.0.0 --port 10000
+    healthCheckPath: /health/live
+    autoDeployTrigger: checksPass
+    envVars:
+      - { key: PORT, value: "10000" }
+      - { key: APP_ENV, value: production }
+      - { key: LLM_PROVIDER, value: gemini }
+      # The free limits of the Gemini key; delete both once billing is on.
+      - { key: LLM_REQUESTS_PER_MINUTE, value: "5" }
+      - { key: LLM_SMALL_REQUESTS_PER_MINUTE, value: "14" }
+      - { key: DATABASE_POOL_SIZE, value: "5" }
+      - { key: DEMO_LOGIN, value: "true" }
+      # Render's proxy hides visitors' addresses, so everyone shares this one limit.
+      - { key: RATE_LIMIT_LOGINS_PER_MINUTE, value: "30" }
+      - { key: PAYKART_BASE_URL, value: "http://127.0.0.1:8481" }
+      - { key: PAYKART_API_KEY, generateValue: true }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: disputedesk-redis, property: connectionString }
+      # Render asks for these when the Blueprint is created. They are never in the repository.
+      - { key: WEB_ORIGIN, sync: false }
+      - { key: DATABASE_URL, sync: false }
+      - { key: PAYKART_DATABASE_URL, sync: false }
+      - { key: GEMINI_API_KEY, sync: false }
+
+  - type: keyvalue
+    name: disputedesk-redis
+    plan: free
+    region: singapore
+    maxmemoryPolicy: noeviction
+    ipAllowList: [] # reachable from this account's services only
