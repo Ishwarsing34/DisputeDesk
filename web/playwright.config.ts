@@ -5,7 +5,8 @@ import { defineConfig } from "@playwright/test";
 const start = process.env.E2E_START
   ? [
       { command: "uv run python -m api.cli mock-paykart", cwd: "..", port: 8481, reuseExistingServer: true },
-      { command: "uv run python -m api.cli serve", cwd: "..", port: 8020, reuseExistingServer: true },
+      // The stories sign in more than 10 times, all from one address. A fast machine does that within a minute.
+      { command: "uv run python -m api.cli serve", cwd: "..", port: 8020, reuseExistingServer: true, env: { RATE_LIMIT_LOGINS_PER_MINUTE: "60" } },
       { command: "pnpm start", port: 3020, reuseExistingServer: true },
     ]
   : undefined;
