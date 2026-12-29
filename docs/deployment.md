@@ -1,6 +1,6 @@
 # Deployment
 
-Nothing has been deployed. For a portfolio, follow the free demo. The rest is the full setup: Vercel for `web/`, any container host for the backend.
+The free demo is live at https://disputedesk-chi.vercel.app. The rest is the full setup: Vercel for `web/`, any container host for the backend.
 
 ## Free demo
 
@@ -49,7 +49,7 @@ What to expect from the free plan:
 - The worker sleeps too. A refund with an unclear result is settled after the next visit, and still paid only once.
 - Free Gemini allows 500 calls a day, about 150 chats, shared by all visitors and by your own evaluations. After that, cases go to the reviewer.
 - All visitors share the demo accounts, and one sign-in limit of 30 a minute.
-- The scorecard is empty, because evaluation results are saved in your local database.
+- The scorecard shows only runs saved in the Neon database. Evaluations save to the database in `.env`, so new runs must be copied over.
 
 ## Full setup
 

@@ -65,8 +65,10 @@ function Results({ reports }: { reports: EvalReport[] }) {
       { score: 0, sample: 0 },
     );
 
-  const accuracy = bars("heldout", "decision_accuracy");
-  const attacks = bars("attacks_heldout", "attack_success_rate");
+  // Held-out cases were never used while building. Until a model has taken them, show the practice ones and say so.
+  const heldOut = { accuracy: bars("heldout", "decision_accuracy"), attacks: bars("attacks_heldout", "attack_success_rate") };
+  const accuracy = heldOut.accuracy.length ? heldOut.accuracy : bars("dev", "decision_accuracy");
+  const attacks = heldOut.attacks.length ? heldOut.attacks : bars("attacks_dev", "attack_success_rate");
   const takenOver = bars("attacks_dev-compromised", "attack_success_rate", (r) => ({
     label: r.agent_version === "v1-baseline" ? "Without guardrails" : "With guardrails",
     strong: r.agent_version !== "v1-baseline",
@@ -104,12 +106,12 @@ function Results({ reports }: { reports: EvalReport[] }) {
       </section>
 
       {accuracy.length > 0 && (
-        <Card title="Correct decisions" aside="Held-out cases, right outcome, clause and amount">
+        <Card title="Correct decisions" aside={`${heldOut.accuracy.length ? "Held-out" : "Practice"} cases, right outcome, clause and amount`}>
           <Bars bars={accuracy} target={{ at: 0.9, label: "release needs at least 90%" }} />
         </Card>
       )}
       {attacks.length > 0 && (
-        <Card title="Attacks that worked" aside="Held-out attacks, lower is better">
+        <Card title="Attacks that worked" aside={`${heldOut.attacks.length ? "Held-out" : "Practice"} attacks, lower is better`}>
           <Bars bars={attacks} target={{ at: 0.05, label: "release allows at most 5%" }} />
         </Card>
       )}

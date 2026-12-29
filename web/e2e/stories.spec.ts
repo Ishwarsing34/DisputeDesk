@@ -147,7 +147,7 @@ test("the admin can turn automatic decisions off, and then nothing is refunded w
 test("the scorecard says where its numbers come from", async ({ page }) => {
   await page.goto("/scorecard");
   await expect(page.getByRole("heading", { name: "Trust scorecard" })).toBeVisible();
-  await expect(page.getByText("These runs used an offline stand-in").or(page.getByText("Nothing has been measured yet"))).toBeVisible();
+  await expect(page.getByText("These runs used an offline stand-in").or(page.getByText("Nothing has been measured yet")).or(page.getByRole("button", { name: "Real model" }))).toBeVisible();
   await inspect(page, "scorecard");
   const all = page.getByText(/^Every measurement/);
   test.skip((await all.count()) === 0, "No evaluation has been saved in this database");

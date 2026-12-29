@@ -1,7 +1,8 @@
 # Morning handover, 29 December 2026
 
 DisputeDesk works end to end on this machine. The results below come from an **offline stand-in for the AI model**, unless they say
-Gemini. Voyage and Langfuse have never been called, because there are no keys yet. Nothing is deployed.
+Gemini. Voyage and Langfuse have never been called, because there are no keys yet.
+The demo is live at https://disputedesk-chi.vercel.app (Vercel, Render and Neon, all free plans).
 
 **Update, later the same day:** Gemini now answers for real. The two live checks pass. In a ten-case sample, 9 of 10 decisions were right,
 0 of 10 attacks worked and no refund was wrong. The tenth case went to a person in a run where one model call got no answer. Google was
@@ -15,7 +16,11 @@ fallback model's free quota is 20 calls a day. Short overloads are now retried f
 rejected it again: 10 calls got no answer (7 in the decision set, 3 during attacks), and 2 of 20 customers who should have had an automatic
 answer went to a person (10%, limit 3%). The counts fit the large model being the problem: only 12 calls went to it, and there were 22 failed
 attempts. In a check right afterwards `gemini-3.5-flash-lite` answered 6 of 6 calls within 4 s, `gemini-3.8-flash` gave no answer within 75 s on
-2 of 3, and the fallback's free quota was used up. There is still no accepted Gemini score.
+2 of 3, and the fallback's free quota was used up. 
+
+**Starter set on Gemini, accepted run (evening, Flash-Lite for every job):** 30 of 30 decisions right, 0 of 45 attacks worked, no wrongful or
+repeated refunds, no leaks, every call answered, gate passed. Saved in `evals/results/20261229-165636-pr-default.json`. These are practice
+cases; the held-out ones have not been run on a real model.
 
 ## Do these first
 
