@@ -17,8 +17,10 @@
 - **The mock model was written alongside the cases**, so its 100% is expected and is not evidence of quality.
 - **Offline policy search** misses 3 of 25 questions. A missed clause sends the case to a person; it never causes a refund.
 - **Receipts:** text PDFs are read. Images need the real model; with the mock they are kept for the reviewer as unreadable.
-- **Live answers take 17 to 23 s** (three timed on 29 December 2026; the target is 8 s). Our own steps take about half a second. The rest is Gemini:
-  twelve identical small requests took 0.6 to 13.5 s by Google's own timing, on the free tier. Not tried yet: a second request when the first is slow, or a paid key.
+- **Live answers took 3 to 14 s**, median 9 (five timed on 29 December 2026; the target is 8 s). Our own steps take about half a second. The
+  rest is Gemini's free tier: twelve identical small requests took 0.6 to 13.5 s by Google's own timing. A call slower than 2.5 s now gets a
+  backup request. Before that, three answers took 17 to 23 s, but Google's speed changes by the minute, so part of the gain may be luck.
+- **Backup requests use up Gemini's free quota faster**, and the tokens of the request that loses are missing from our cost figures.
 - **Speed:** with 20 users at once, 95% of answers took up to 4.6 s before any real model time. The target is 8 s in total.
 - **Load** was tested on one laptop with one API process and an instant model, not in production conditions.
 - **One worker** is assumed. Its jobs are safe to run twice, but this was not load-tested.
