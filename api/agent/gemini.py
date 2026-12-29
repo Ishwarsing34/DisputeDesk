@@ -30,8 +30,8 @@ MAX_OUTPUT_TOKENS = 8000
 RETRY_AFTER_S = (1.0, 3.0)
 # For evaluations, where nobody is waiting and one unanswered call spoils the run.
 PATIENT_RETRY_AFTER_S = (5.0, 15.0, 30.0, 60.0)
-
-
+# Google answers the same small request in 0.6 s or in 13 s. When it is slow, ask again and take the first answer.
+BACKUP_AFTER_S = 2.5
 # A little over a minute: requests do not all take equally long to reach Google.
 WINDOW_S = 62.0
 
@@ -50,6 +50,7 @@ class GeminiLLM:
         small_requests_per_minute: int | None = None,
         patient: bool = False,
         window_s: float = WINDOW_S,
+        backup_after_s: float = BACKUP_AFTER_S,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.small, self.large, self._fallback = small, large, fallback
@@ -57,6 +58,7 @@ class GeminiLLM:
         self._small_limit = small_requests_per_minute or requests_per_minute
         self._window_s = window_s
         self._patient = patient
+        self._backup_after_s = backup_after_s
         self._turns: dict[str, deque[float]] = {}  # Google counts each model separately
         # The key goes in a header: in the address it would end up in logs.
         self._client = httpx.AsyncClient(
@@ -122,7 +124,7 @@ class GeminiLLM:
         for wait in PATIENT_RETRY_AFTER_S if self._patient else RETRY_AFTER_S:
             await self._wait_for_turn(model)
             try:
-                response = await self._client.post(url, json=body)
+                response = await self._post(model, url, body)
                 if response.status_code < 500:  # a used-up quota (429) does not come back in seconds
                     return response
             except httpx.TransportError:
@@ -130,7 +132,31 @@ class GeminiLLM:
                     raise
             await asyncio.sleep(wait)
         await self._wait_for_turn(model)
-        return await self._client.post(url, json=body)
+        return await self._post(model, url, body)
+
+    async def _post(self, model: str, url: str, body: dict[str, Any]) -> httpx.Response:
+        """One request, plus a second one if the first is slow. A model call has no side effects, so this is safe.
+
+        The request that loses is dropped, and its tokens are missing from our cost figures.
+        """
+        first = asyncio.create_task(self._client.post(url, json=body))
+        tasks = {first}
+        try:
+            done, _ = await asyncio.wait(tasks, timeout=None if self._patient else self._backup_after_s)
+            if not done and self._has_free_turn(model):
+                await self._wait_for_turn(model)
+                tasks.add(asyncio.create_task(self._client.post(url, json=body)))
+            pending = tasks - done
+            while pending:
+                done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+                for task in done:
+                    if task.exception() is None and task.result().status_code == 200:
+                        return task.result()
+            return first.result()  # both failed: report the first failure
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
 
     @staticmethod
     def _read(model: str, response: httpx.Response) -> tuple[str, Usage]:
@@ -150,6 +176,11 @@ class GeminiLLM:
         cached = used.get("cachedContentTokenCount", 0)
         written = used.get("candidatesTokenCount", 0) + used.get("thoughtsTokenCount", 0)
         return text, Usage(model, read, cached, written, price(model, read - cached, 0, cached, written))
+
+    def _has_free_turn(self, model: str) -> bool:
+        limit = self._small_limit if model == self.small else self._limit
+        turns = self._turns.get(model, deque())
+        return not limit or len(turns) < limit or turns[0] + self._window_s <= time.monotonic()
 
     async def _wait_for_turn(self, model: str) -> None:
         """Stay under a per-minute limit, when one is set, without slowing anyone down before it is reached.

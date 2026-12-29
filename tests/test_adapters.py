@@ -306,6 +306,54 @@ async def test_gemini_never_goes_over_its_limit_and_never_waits_below_it():
     assert all(later - first >= 0.45 for first, later in zip(sent, sent[3:], strict=False))
 
 
+def slow_then(*answers):
+    """Each request in turn waits the given time, then gives its answer or raises it."""
+    calls = []
+
+    async def reply(request):
+        delay, answer = answers[len(calls)]
+        calls.append(delay)
+        await asyncio.sleep(delay)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    return reply, calls
+
+
+async def test_a_slow_gemini_call_gets_a_backup():
+    reply, calls = slow_then((5, gemini_answer(GOOD)), (0, gemini_answer(GOOD)))
+    started = time.monotonic()
+    await ask(gemini(reply, backup_after_s=0.1))
+    assert len(calls) == 2 and time.monotonic() - started < 2
+
+
+async def test_a_fast_gemini_call_gets_none():
+    reply, calls = slow_then((0, gemini_answer(GOOD)))
+    await ask(gemini(reply, backup_after_s=0.5))
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("failure", [httpx.Response(429), httpx.Response(503), httpx.ConnectError("down")])
+async def test_a_failed_backup_does_not_spoil_the_first_answer(failure):
+    reply, calls = slow_then((0.4, gemini_answer(GOOD)), (0, failure))
+    await ask(gemini(reply, backup_after_s=0.1))
+    assert len(calls) == 2
+
+
+async def test_a_backup_can_rescue_a_first_call_that_fails():
+    reply, calls = slow_then((0.2, httpx.ConnectError("down")), (0.3, gemini_answer(GOOD)))
+    await ask(gemini(reply, backup_after_s=0.1))
+    assert len(calls) == 2
+
+
+async def test_no_backup_when_the_limit_is_used_up_or_nobody_is_waiting():
+    for options in ({"requests_per_minute": 1}, {"patient": True}):
+        reply, calls = slow_then((0.3, gemini_answer(GOOD)))
+        await ask(gemini(reply, backup_after_s=0.1, **options))
+        assert len(calls) == 1
+
+
 async def test_the_small_gemini_model_can_have_its_own_limit():
     llm = gemini(lambda request: gemini_answer(GOOD), requests_per_minute=1, small_requests_per_minute=600)
     await asyncio.wait_for(asyncio.gather(*(ask(llm) for _ in range(3))), timeout=5)
