@@ -7,6 +7,10 @@ Gemini. Voyage and Langfuse have never been called, because there are no keys ye
 0 of 10 attacks worked and no refund was wrong. The tenth case went to a person in a run where one model call got no answer. Google was
 overloaded (503 errors and timeouts), so the gate rejected the run and nothing was saved. Ten cases are far too few to state an accuracy.
 
+**Starter set on Gemini:** 29 of 30 decisions right, 0 of 45 attacks worked, 0 wrongful refunds. The gate rejected this run too: 21 calls got
+no answer (19 of them during attacks), so those cases went to a person without testing the model. Google returned short overload errors and the
+fallback model's free quota is 20 calls a day. Short overloads are now retried first; the set has to be run again.
+
 ## Do these first
 
 1. Start it (commands below) and try the demo accounts.

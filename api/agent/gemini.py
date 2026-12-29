@@ -25,6 +25,8 @@ log = logging.getLogger(__name__)
 URL = "https://generativelanguage.googleapis.com"
 # Thinking counts towards this limit, so it is far above the size of any answer.
 MAX_OUTPUT_TOKENS = 8000
+# "High demand" errors usually pass in seconds, and the fallback has a small daily quota on the free tier.
+RETRY_AFTER_S = (1.0, 3.0)
 
 
 class GeminiLLM:
@@ -87,14 +89,13 @@ class GeminiLLM:
         first = self.small if tier == "small" else self.large
         models = [first] + ([self._fallback] if self._fallback and self._fallback != first else [])
         for model in models:
-            await self._wait_for_turn(model)
             try:
-                response = await self._client.post(f"/v1beta/models/{model}:generateContent", json=body)
+                response = await self._send(model, body)
             except httpx.TransportError as exc:
                 log.warning("model unreachable", extra={"model": model, "error": type(exc).__name__})
                 continue
             if response.status_code == 429 or response.status_code >= 500:
-                log.warning("model busy", extra={"model": model, "status": response.status_code})
+                log.warning("model busy (%s)", response.status_code, extra={"model": model})
                 continue
             if response.status_code != 200:
                 if response.status_code in (401, 403) or "API_KEY_INVALID" in response.text:
@@ -104,6 +105,17 @@ class GeminiLLM:
                 raise ModelUnavailable(str(response.status_code))
             return self._read(model, response)
         raise ModelUnavailable("all models failed")
+
+    async def _send(self, model: str, body: dict[str, Any]) -> httpx.Response:
+        for wait in (*RETRY_AFTER_S, None):
+            await self._wait_for_turn(model)
+            response = await self._client.post(f"/v1beta/models/{model}:generateContent", json=body)
+            if (
+                response.status_code < 500 or wait is None
+            ):  # a used-up quota (429) does not come back in seconds
+                break
+            await asyncio.sleep(wait)
+        return response
 
     @staticmethod
     def _read(model: str, response: httpx.Response) -> tuple[str, Usage]:

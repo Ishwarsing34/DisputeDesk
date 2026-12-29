@@ -215,8 +215,31 @@ async def test_gemini_reads_a_receipt_image():
     assert seen[0]["contents"][0]["parts"][0]["inlineData"] == {"mimeType": "image/png", "data": "cG5n"}
 
 
+@pytest.fixture
+def no_waiting(monkeypatch):
+    monkeypatch.setattr("api.agent.gemini.RETRY_AFTER_S", (0.0, 0.0))
+
+
+@pytest.mark.parametrize(("status", "tries"), [(503, 3), (429, 1)])
+async def test_gemini_retries_an_overload_but_not_a_used_up_quota(no_waiting, status, tries):
+    used = []
+
+    def reply(request):
+        used.append(request.url.path)
+        return httpx.Response(status) if "3.8-flash" in request.url.path else gemini_answer(GOOD)
+
+    await ask(gemini(reply), "large")
+    assert len([path for path in used if "3.8-flash" in path]) == tries
+
+
+async def test_a_short_gemini_overload_does_not_use_the_fallback(no_waiting):
+    replies = iter([httpx.Response(503), gemini_answer(GOOD)])
+    _, usage = await ask(gemini(lambda request: next(replies)))
+    assert usage.model == "gemini-3.5-flash-lite"
+
+
 @pytest.mark.parametrize("status", [429, 500, 503])
-async def test_busy_gemini_falls_back_to_the_other(status):
+async def test_busy_gemini_falls_back_to_the_other(no_waiting, status):
     def reply(request):
         return httpx.Response(status) if "3.8-flash" in request.url.path else gemini_answer(GOOD)
 
@@ -225,7 +248,7 @@ async def test_busy_gemini_falls_back_to_the_other(status):
 
 
 @pytest.mark.parametrize("status", [400, 401, 403, 404, 429, 500])
-async def test_gemini_errors_become_unavailable(status):
+async def test_gemini_errors_become_unavailable(no_waiting, status):
     with pytest.raises(ModelUnavailable):
         await ask(gemini(lambda request: httpx.Response(status, json={"error": {}})))
 

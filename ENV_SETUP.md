@@ -15,6 +15,7 @@ Paste keys into that file yourself, not into a chat.
 **Gemini free tier.** Google may use free-tier content to improve its products, so send only this project's synthetic data and never type
 real personal details in the chat. Limits are per project and model, and are shown at https://aistudio.google.com/rate-limit. Put the lower
 requests-per-minute number in `LLM_REQUESTS_PER_MINUTE`: calls then wait their turn, evaluations run one case at a time, and no latency is reported.
+The daily limit was 20 calls for `gemini-3.6-flash` (the fallback) on 29 December 2026.
 
 Note on Claude models: the default large model, `claude-opus-5-6`, needs an organisation with 30-day data retention. With zero data
 retention, set `LLM_LARGE_MODEL=claude-opus-5-5`. If a model refuses a request, the case goes to a person.
