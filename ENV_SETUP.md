@@ -15,7 +15,8 @@ Paste keys into that file yourself, not into a chat.
 **Gemini free tier.** Google may use free-tier content to improve its products, so send only this project's synthetic data and never type
 real personal details in the chat. Limits are per project and model, and are shown at https://aistudio.google.com/rate-limit. Put the lower
 requests-per-minute number in `LLM_REQUESTS_PER_MINUTE`: calls then wait their turn, evaluations run one case at a time, and no latency is reported.
-The daily limit was 20 calls for `gemini-3.6-flash` (the fallback) on 29 December 2026.
+On 29 December 2026 the daily limits were 500 calls for `gemini-3.5-flash-lite` and 20 for `gemini-3.6-flash` (the fallback), for all programs
+that use the same Google project together. A starter evaluation needs about 260, so only one fits in a day. The count restarts at midnight Pacific time.
 `gemini-3.5-flash-lite` does every job by default. With billing on, `LLM_LARGE_MODEL=gemini-3.8-flash` gives harder cases a larger model;
 run `evals.run release` after that change.
 

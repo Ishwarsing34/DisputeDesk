@@ -40,7 +40,7 @@ Then set `WEB_ORIGIN` on Render to the exact Vercel address, with `https://` and
 What to expect from the free plan:
 - The service sleeps after 15 idle minutes. The next visitor waits a minute or more; the sign-in page says so.
 - The worker sleeps too. A refund with an unclear result is settled after the next visit, and still paid only once.
-- Free Gemini limits are small and shared by all visitors. When they run out, cases go to the reviewer.
+- Free Gemini allows 500 calls a day, about 150 chats, shared by all visitors and by your own evaluations. After that, cases go to the reviewer.
 - All visitors share the demo accounts, and one sign-in limit of 30 a minute.
 - The scorecard is empty, because evaluation results are saved in your local database.
 
