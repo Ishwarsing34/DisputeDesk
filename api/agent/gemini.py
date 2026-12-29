@@ -5,6 +5,7 @@ import base64
 import json
 import logging
 import time
+from collections import deque
 from typing import Any
 
 import httpx
@@ -31,6 +32,10 @@ RETRY_AFTER_S = (1.0, 3.0)
 PATIENT_RETRY_AFTER_S = (5.0, 15.0, 30.0, 60.0)
 
 
+# A little over a minute: requests do not all take equally long to reach Google.
+WINDOW_S = 62.0
+
+
 class GeminiLLM:
     provider = "gemini"
 
@@ -44,13 +49,15 @@ class GeminiLLM:
         requests_per_minute: int | None = None,
         small_requests_per_minute: int | None = None,
         patient: bool = False,
+        window_s: float = WINDOW_S,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.small, self.large, self._fallback = small, large, fallback
-        self._gap = 60 / requests_per_minute if requests_per_minute else 0.0
-        self._small_gap = 60 / small_requests_per_minute if small_requests_per_minute else self._gap
+        self._limit = requests_per_minute
+        self._small_limit = small_requests_per_minute or requests_per_minute
+        self._window_s = window_s
         self._patient = patient
-        self._next: dict[str, float] = {}  # Google counts each model separately
+        self._turns: dict[str, deque[float]] = {}  # Google counts each model separately
         # The key goes in a header: in the address it would end up in logs.
         self._client = httpx.AsyncClient(
             base_url=URL, headers={"x-goog-api-key": api_key}, timeout=30, transport=transport
@@ -145,11 +152,16 @@ class GeminiLLM:
         return text, Usage(model, read, cached, written, price(model, read - cached, 0, cached, written))
 
     async def _wait_for_turn(self, model: str) -> None:
-        """Space requests out to stay under a per-minute limit, when one is set."""
-        gap = self._small_gap if model == self.small else self._gap
-        if not gap:
+        """Stay under a per-minute limit, when one is set, without slowing anyone down before it is reached.
+
+        One answer needs up to three calls, so they may follow each other at once. Only a call that would
+        be one too many within the window waits, until the oldest one leaves it.
+        """
+        limit = self._small_limit if model == self.small else self._limit
+        if not limit:
             return
+        turns = self._turns.setdefault(model, deque(maxlen=limit))
         now = time.monotonic()
-        turn = max(now, self._next.get(model, 0.0))
-        self._next[model] = turn + gap
+        turn = max(now, turns[0] + self._window_s) if len(turns) == limit else now
+        turns.append(turn)  # taken before waiting, so that calls made meanwhile queue behind this one
         await asyncio.sleep(turn - now)

@@ -288,11 +288,22 @@ async def test_unusable_gemini_output_is_reported(bad):
         await ask(gemini(lambda request: bad))
 
 
-async def test_gemini_keeps_to_a_request_limit():
-    llm = gemini(lambda request: gemini_answer(GOOD), requests_per_minute=300)
+async def test_gemini_never_goes_over_its_limit_and_never_waits_below_it():
+    sent = []
+
+    def reply(request):
+        sent.append(time.monotonic())
+        return gemini_answer(GOOD)
+
+    llm = gemini(reply, requests_per_minute=3, window_s=0.5)
     started = time.monotonic()
-    await asyncio.gather(*(ask(llm) for _ in range(4)))
-    assert time.monotonic() - started >= 0.55  # four calls, 0.2 s apart
+    for _ in range(3):  # one customer's three calls, one after another
+        await ask(llm)
+    assert time.monotonic() - started < 0.4
+    await asyncio.gather(*(ask(llm) for _ in range(5)))  # then a rush
+    assert len(sent) == 8
+    # Any four calls in a row span a whole window, wherever that window starts.
+    assert all(later - first >= 0.45 for first, later in zip(sent, sent[3:], strict=False))
 
 
 async def test_the_small_gemini_model_can_have_its_own_limit():
