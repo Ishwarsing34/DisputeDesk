@@ -57,6 +57,7 @@ Scope: L = local, P = production. Secret values are marked ●.
 | `ANTHROPIC_API_KEY` ● | with `anthropic` | API, worker, evals | Model access | L P |
 | `GEMINI_API_KEY` ● | with `gemini` | API, worker, evals | Model access | L P |
 | `LLM_REQUESTS_PER_MINUTE` | no | API, worker, evals | Gemini only: whole number, per model and per process. Empty means no limit | L |
+| `LLM_SMALL_REQUESTS_PER_MINUTE` | no | API, worker, evals | The same for the small model alone, when its limit is higher | L |
 | `LLM_SMALL_MODEL`, `LLM_LARGE_MODEL`, `LLM_FALLBACK_MODEL` | no | API, worker, evals | Empty means the provider's defaults in `api/config.py` | L P |
 | `EMBEDDING_PROVIDER` | no | API, setup | `local` or `voyage`; run `ingest` after a change | L P |
 | `VOYAGE_API_KEY` ● | with `voyage` | API, setup | Embeddings and reranking | L P |

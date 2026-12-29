@@ -45,6 +45,7 @@ def build_llm(settings: Settings) -> LLM:
             settings.llm_large_model,
             settings.llm_fallback_model,
             requests_per_minute=settings.llm_requests_per_minute,
+            small_requests_per_minute=settings.llm_small_requests_per_minute,
         )
     return MockLLM()
 

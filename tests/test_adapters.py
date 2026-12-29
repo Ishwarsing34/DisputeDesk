@@ -256,6 +256,11 @@ async def test_gemini_keeps_to_a_request_limit():
     assert time.monotonic() - started >= 0.55  # four calls, 0.2 s apart
 
 
+async def test_the_small_gemini_model_can_have_its_own_limit():
+    llm = gemini(lambda request: gemini_answer(GOOD), requests_per_minute=1, small_requests_per_minute=600)
+    await asyncio.wait_for(asyncio.gather(*(ask(llm) for _ in range(3))), timeout=5)
+
+
 def test_each_provider_has_its_own_models():
     chosen = load_settings(**BASE | {"llm_provider": "gemini", "gemini_api_key": "k"})
     assert chosen.llm_large_model == "gemini-3.8-flash" and price(chosen.llm_large_model, 1, 0, 0, 1) > 0

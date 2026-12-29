@@ -16,6 +16,6 @@ Last updated 29 December 2026. Current phase: **9, waiting for credentials**.
 
 **Failing tests:** none. **Blocked tests:** 3 live-provider tests (`tests/test_live.py`), no keys.
 
-**Blocked integrations:** Anthropic, Gemini, Voyage, Langfuse, DeepEval and DeepTeam judges, GitHub Actions, hosting.
+**Blocked integrations:** Anthropic, Voyage, Langfuse, DeepEval and DeepTeam judges, GitHub Actions, hosting.
 
 **Next:** the list "Remaining work" in [MORNING_HANDOVER.md](MORNING_HANDOVER.md).

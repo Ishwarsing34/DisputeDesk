@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     llm_large_model: str = ""
     llm_fallback_model: str = ""
     llm_requests_per_minute: int | None = Field(default=None, gt=0)  # Gemini's free tier has a limit
+    llm_small_requests_per_minute: int | None = Field(default=None, gt=0)  # empty: the same limit
     embedding_provider: Literal["local", "voyage"] = "local"
     voyage_api_key: SecretStr | None = None
 

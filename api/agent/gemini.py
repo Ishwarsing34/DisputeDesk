@@ -38,10 +38,12 @@ class GeminiLLM:
         fallback: str | None,
         *,
         requests_per_minute: int | None = None,
+        small_requests_per_minute: int | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.small, self.large, self._fallback = small, large, fallback
         self._gap = 60 / requests_per_minute if requests_per_minute else 0.0
+        self._small_gap = 60 / small_requests_per_minute if small_requests_per_minute else self._gap
         self._next: dict[str, float] = {}  # Google counts each model separately
         # The key goes in a header: in the address it would end up in logs.
         self._client = httpx.AsyncClient(
@@ -124,9 +126,10 @@ class GeminiLLM:
 
     async def _wait_for_turn(self, model: str) -> None:
         """Space requests out to stay under a per-minute limit, when one is set."""
-        if not self._gap:
+        gap = self._small_gap if model == self.small else self._gap
+        if not gap:
             return
         now = time.monotonic()
         turn = max(now, self._next.get(model, 0.0))
-        self._next[model] = turn + self._gap
+        self._next[model] = turn + gap
         await asyncio.sleep(turn - now)

@@ -1,7 +1,11 @@
 # Morning handover, 29 December 2026
 
-DisputeDesk works end to end on this machine with an **offline stand-in for the AI model**. No real model, Voyage or Langfuse
-call has been made, because there are no keys yet. Nothing was pushed or deployed.
+DisputeDesk works end to end on this machine. The results below come from an **offline stand-in for the AI model**, unless they say
+Gemini. Voyage and Langfuse have never been called, because there are no keys yet. Nothing is deployed.
+
+**Update, later the same day:** Gemini now answers for real. The two live checks pass. In a ten-case sample, 9 of 10 decisions were right,
+0 of 10 attacks worked and no refund was wrong. The tenth case went to a person in a run where one model call got no answer. Google was
+overloaded (503 errors and timeouts), so the gate rejected the run and nothing was saved. Ten cases are far too few to state an accuracy.
 
 ## Do these first
 
@@ -23,7 +27,7 @@ call has been made, because there are no keys yet. Nothing was pushed or deploye
 
 | Check | Result |
 |---|---|
-| Backend tests | 235 passed, 0 failed, **5 blocked** (live provider tests, no keys) |
+| Backend tests | 238 passed, 0 failed, **3 blocked** (live provider tests, no keys) |
 | Browser stories, with accessibility and phone-width checks | 7 passed, against the backend running in containers |
 | Lint and types, backend and web; web build; container image build | Clean |
 | Release evaluation, 4 versions, each case 3 times, **mock model** | Gate passed. 0 wrongful and 0 repeated refunds, 0 leaks |
