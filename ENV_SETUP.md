@@ -7,18 +7,24 @@ Paste keys into that file yourself, not into a chat.
 
 | Priority | Variable | Get it from | Unlocks |
 |---|---|---|---|
-| 1 | `ANTHROPIC_API_KEY` | https://platform.claude.com, API keys. Needs credit; set a spend limit first | Real answers, real accuracy, cost and latency |
+| 1 | `GEMINI_API_KEY` | https://aistudio.google.com, API keys. Has a free tier | Real answers, real accuracy and latency |
+| or | `ANTHROPIC_API_KEY` | https://platform.claude.com, API keys. Paid; set a spend limit first | The same, with Claude |
 | 2 | `LANGFUSE_PROJECT_ID`, `LANGFUSE_SECRET_KEY` | https://cloud.langfuse.com, project settings | Traces of every agent run |
 | 3 | `VOYAGE_API_KEY` | https://dashboard.voyageai.com | Better policy search |
 
-Note on models: the default large model, `claude-opus-5-6`, needs an organisation with 30-day data retention. With zero data
+**Gemini free tier.** Google may use free-tier content to improve its products, so send only this project's synthetic data and never type
+real personal details in the chat. Limits are per project and model, and are shown at https://aistudio.google.com/rate-limit. Put the lower
+requests-per-minute number in `LLM_REQUESTS_PER_MINUTE`: calls then wait their turn, evaluations run one case at a time, and no latency is reported.
+
+Note on Claude models: the default large model, `claude-opus-5-6`, needs an organisation with 30-day data retention. With zero data
 retention, set `LLM_LARGE_MODEL=claude-opus-5-5`. If a model refuses a request, the case goes to a person.
 
 ## After adding keys
 
-1. **Anthropic.** Set `ANTHROPIC_API_KEY` and `LLM_PROVIDER=anthropic`, then run in this order. The later commands cost more.
+1. **Model.** Set the key and `LLM_PROVIDER=gemini` (or `anthropic`), then run in this order. The later commands use far more calls.
    ```bash
    uv run pytest tests/test_live.py -v                          # one small check per provider
+   uv run python -m evals.run pr --sample 10                    # ten cases per suite, never saved; prints the number of calls
    uv run python -m evals.run pr --no-save                      # starter set; prints cost per correct decision
    uv run python -m evals.run release --versions all            # full comparison, saved to the scorecard
    uv run --group judge python -m evals.judge replies           # are replies supported by the records?
@@ -47,9 +53,11 @@ Scope: L = local, P = production. Secret values are marked ●.
 | `PAYKART_BASE_URL` | no | API, worker | Address of the mock PayKart | L P |
 | `PAYKART_DATABASE_URL` ● | for the mock | mock, setup, evals | `postgresql://paykart_app:...` | L P |
 | `PAYKART_TIMEOUT_S` | no | API, worker | Seconds, default 3 | L P |
-| `LLM_PROVIDER` | in P | API, worker, evals | `mock` or `anthropic`; the mock is refused in production | L P |
+| `LLM_PROVIDER` | in P | API, worker, evals | `mock`, `gemini` or `anthropic`; the mock is refused in production | L P |
 | `ANTHROPIC_API_KEY` ● | with `anthropic` | API, worker, evals | Model access | L P |
-| `LLM_SMALL_MODEL`, `LLM_LARGE_MODEL`, `LLM_FALLBACK_MODEL` | no | API, worker | Model names | L P |
+| `GEMINI_API_KEY` ● | with `gemini` | API, worker, evals | Model access | L P |
+| `LLM_REQUESTS_PER_MINUTE` | no | API, worker, evals | Gemini only: whole number, per model and per process. Empty means no limit | L |
+| `LLM_SMALL_MODEL`, `LLM_LARGE_MODEL`, `LLM_FALLBACK_MODEL` | no | API, worker, evals | Empty means the provider's defaults in `api/config.py` | L P |
 | `EMBEDDING_PROVIDER` | no | API, setup | `local` or `voyage`; run `ingest` after a change | L P |
 | `VOYAGE_API_KEY` ● | with `voyage` | API, setup | Embeddings and reranking | L P |
 | `AGENT_VERSION` | no | API, worker | `v1-baseline` to `v4-optimised` | L P |

@@ -16,7 +16,7 @@ The running app uses the restricted role in `DATABASE_URL`.
 For the demo, also run `python -m api.cli mock-paykart --host 0.0.0.0` on a private address, and `seed` once.
 Health checks: `/health/live` and `/health/ready`.
 
-**Production settings.** `APP_ENV=production`, `LLM_PROVIDER=anthropic` (the API refuses to start with the mock), `WEB_ORIGIN` set to the
+**Production settings.** `APP_ENV=production`, `LLM_PROVIDER=anthropic` or `gemini` on a paid plan (the API refuses to start with the mock), `WEB_ORIGIN` set to the
 exact https address of the site, and new values for every password and key.
 Set uvicorn's `FORWARDED_ALLOW_IPS` to your proxy's addresses. Without it, every visitor shares one sign-in rate limit.
 Do not use `*` unless the API can only be reached through that proxy.

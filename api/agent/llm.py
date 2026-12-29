@@ -66,6 +66,11 @@ PRICES: dict[str, tuple[float, float, float]] = {
     "claude-opus-5-5": (4.0, 0.20, 20.0),
     "claude-sonnet-5-6": (2.0, 0.10, 10.0),
     "claude-haiku-5-5": (0.10, 0.01, 0.50),
+    # Paid prices from 1 January 2027, with cached reads at full price, so costs are never understated.
+    # On the free tier nothing is billed and this is what the same work would cost.
+    "gemini-3.8-flash": (1.50, 1.50, 7.50),
+    "gemini-3.6-flash": (1.50, 1.50, 7.50),
+    "gemini-3.5-flash-lite": (0.30, 0.30, 2.50),
 }
 CACHE_WRITE = 1.25
 

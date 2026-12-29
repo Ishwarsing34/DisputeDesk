@@ -89,7 +89,7 @@ function Operations() {
         <Fact label="Waiting">{data.waiting_reviews}</Fact>
         <Fact label="AI runs, last hour">{data.runs}</Fact>
         <Fact label="AI spend today">${data.spend_today.toFixed(2)}</Fact>
-        <Fact label="Model">{data.llm_provider === "mock" ? "Offline mock" : "Claude"}</Fact>
+        <Fact label="Model">{data.llm_provider === "mock" ? "Offline mock" : data.llm_provider === "gemini" ? "Gemini" : "Claude"}</Fact>
         {user?.role === "admin" && (
           <Button variant={off ? "default" : "destructive"} className="ml-auto" onClick={() => setAsking(true)}>
             {off ? "Turn automatic decisions on" : "Turn automatic decisions off"}

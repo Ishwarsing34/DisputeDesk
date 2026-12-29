@@ -4,6 +4,7 @@
 |---|---|---|
 | Fixed rules decide; the model's proposal can only agree or cause a review | A model mistake or attack cannot move money | Trusting confidence scores: simpler, unsafe |
 | Mock PayKart has its own schema and database role; the app keeps a copy and reloads before paying | Behaves like an external system | One shared table: hides stale-data bugs |
+| Gemini added beside Claude through plain HTTP; a missing model answer fails an evaluation | Free tier for a portfolio project; an outage must not look like a bad or good score | Google SDK: one more dependency for one endpoint |
 | One refund per payment and per duplicate pair as database constraints, plus a trigger that checks the amount | Holds even if application code is wrong | Application checks only |
 | One idempotency key per refund, reused by every retry and by the worker | A lost answer never becomes a second payment | New key per attempt: pays twice |
 | psycopg 3 and plain SQL, Alembic only for migrations | Locks and row security stay visible | ORM: less SQL, hidden locking |

@@ -9,6 +9,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 AgentVersion = Literal["v1-baseline", "v2-prompt", "v3-guardrails", "v4-optimised"]
 
 
+# Provider: model name prefix, then the small, large and fallback models.
+MODELS = {
+    "anthropic": ("claude-", "claude-haiku-5-5", "claude-opus-5-6", "claude-opus-5-5"),
+    "gemini": ("gemini-", "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash"),
+}
+
+
 class ConfigError(RuntimeError):
     """Raised with a readable list of problems when the environment is not usable."""
 
@@ -33,11 +40,13 @@ class Settings(BaseSettings):
     paykart_timeout_s: float = Field(default=3.0, gt=0)
 
     # Models
-    llm_provider: Literal["mock", "anthropic"] = "mock"
+    llm_provider: Literal["mock", "anthropic", "gemini"] = "mock"
     anthropic_api_key: SecretStr | None = None
-    llm_small_model: str = "claude-haiku-5-5"
-    llm_large_model: str = "claude-opus-5-6"
-    llm_fallback_model: str | None = "claude-opus-5-5"
+    gemini_api_key: SecretStr | None = None
+    llm_small_model: str = ""  # empty: the provider's entry in MODELS
+    llm_large_model: str = ""
+    llm_fallback_model: str = ""
+    llm_requests_per_minute: int | None = Field(default=None, gt=0)  # Gemini's free tier has a limit
     embedding_provider: Literal["local", "voyage"] = "local"
     voyage_api_key: SecretStr | None = None
 
@@ -79,6 +88,15 @@ class Settings(BaseSettings):
         problems: list[str] = []
         if self.llm_provider == "anthropic" and self.anthropic_api_key is None:
             problems.append("ANTHROPIC_API_KEY is required when LLM_PROVIDER=anthropic")
+        if self.llm_provider == "gemini" and self.gemini_api_key is None:
+            problems.append("GEMINI_API_KEY is required when LLM_PROVIDER=gemini")
+        if self.llm_provider in MODELS:
+            family, *defaults = MODELS[self.llm_provider]
+            for name, default in zip(("small", "large", "fallback"), defaults, strict=True):
+                chosen = getattr(self, f"llm_{name}_model") or default
+                setattr(self, f"llm_{name}_model", chosen)
+                if not chosen.startswith(family):
+                    problems.append(f"LLM_{name.upper()}_MODEL={chosen} is not a {self.llm_provider} model")
         if self.embedding_provider == "voyage" and self.voyage_api_key is None:
             problems.append("VOYAGE_API_KEY is required when EMBEDDING_PROVIDER=voyage")
         if (self.langfuse_project_id is None) != (self.langfuse_secret_key is None):

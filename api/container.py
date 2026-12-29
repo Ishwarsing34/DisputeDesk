@@ -11,6 +11,7 @@ from opentelemetry.sdk.trace.export import SpanExporter
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
+from api.agent.gemini import GeminiLLM
 from api.agent.graph import AgentGraph, Services
 from api.agent.llm import LLM, AnthropicLLM, MockLLM
 from api.agent.runner import AgentRunner, RunLimits
@@ -36,6 +37,14 @@ def build_llm(settings: Settings) -> LLM:
             settings.llm_small_model,
             settings.llm_large_model,
             settings.llm_fallback_model,
+        )
+    if settings.llm_provider == "gemini" and settings.gemini_api_key:
+        return GeminiLLM(
+            settings.gemini_api_key.get_secret_value(),
+            settings.llm_small_model,
+            settings.llm_large_model,
+            settings.llm_fallback_model,
+            requests_per_minute=settings.llm_requests_per_minute,
         )
     return MockLLM()
 

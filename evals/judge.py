@@ -23,7 +23,7 @@ os.environ.setdefault("DEEPTEAM_TELEMETRY_OPT_OUT", "YES")
 
 from api.cli import LOOP
 from api.cli import run as run_loop
-from api.config import Settings, get_settings
+from api.config import MODELS, Settings, get_settings
 from api.container import Container
 from api.db.core import many
 from evals.harness import (
@@ -43,12 +43,15 @@ FAITHFUL_AT = 0.90
 
 
 def judge_model(settings: Settings) -> Any:
-    from deepeval.models import AnthropicModel
+    from deepeval.models import AnthropicModel, GeminiModel
 
+    if settings.gemini_api_key and settings.llm_provider == "gemini":
+        return GeminiModel(model=settings.llm_large_model, api_key=settings.gemini_api_key.get_secret_value())
     if settings.anthropic_api_key is None:
-        sys.exit("ANTHROPIC_API_KEY is not set, so nothing was measured. See ENV_SETUP.md.")
+        sys.exit("No model key is set, so nothing was measured. See ENV_SETUP.md.")
     return AnthropicModel(
-        model=settings.llm_large_model, api_key=settings.anthropic_api_key.get_secret_value()
+        model=settings.llm_large_model or MODELS["anthropic"][2],
+        api_key=settings.anthropic_api_key.get_secret_value(),
     )
 
 

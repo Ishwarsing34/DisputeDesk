@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import uuid
 from datetime import UTC, datetime
 
@@ -13,6 +14,7 @@ import httpx2
 import psycopg
 import pytest
 
+from api.agent.gemini import GeminiLLM
 from api.agent.llm import AnthropicLLM, MockLLM, ModelOutputInvalid, ModelUnavailable, load_prompt, price
 from api.agent.schemas import Classification
 from api.config import ConfigError, load_settings
@@ -161,6 +163,106 @@ def test_unknown_model_costs_are_not_invented():
     assert price("some-new-model", 1000, 0, 0, 1000) == 0
 
 
+# ---- the Gemini adapter, against the documented response shape (no network, no key)
+
+
+def gemini_answer(body: object, finish: str = "STOP") -> httpx.Response:
+    text = body if isinstance(body, str) else json.dumps(body)
+    parts = [{"text": "private thoughts", "thought": True}, {"text": text}]
+    return httpx.Response(
+        200,
+        json={
+            "candidates": [{"content": {"role": "model", "parts": parts}, "finishReason": finish}],
+            "usageMetadata": {"promptTokenCount": 1000, "cachedContentTokenCount": 400,
+                              "candidatesTokenCount": 20, "thoughtsTokenCount": 80},
+        },
+    )  # fmt: skip
+
+
+def gemini(handler, **options) -> GeminiLLM:
+    names = ("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash")
+    return GeminiLLM("secret-key", *names, transport=httpx.MockTransport(handler), **options)
+
+
+async def test_gemini_request_and_cost():
+    seen = []
+
+    def reply(request):
+        seen.append(request)
+        return gemini_answer(GOOD)
+
+    parsed, usage = await ask(gemini(reply))
+    body = json.loads(seen[0].content)
+    assert parsed.intent == "duplicate_charge"
+    assert seen[0].url.path == "/v1beta/models/gemini-3.5-flash-lite:generateContent"
+    assert seen[0].headers["x-goog-api-key"] == "secret-key" and "secret-key" not in str(seen[0].url)
+    assert body["systemInstruction"]["parts"][0]["text"] == load_prompt("classify_v1")
+    assert "8841" in body["contents"][0]["parts"][0]["text"]
+    assert body["generationConfig"]["responseJsonSchema"]["required"]
+    assert (usage.input_tokens, usage.cached_tokens, usage.output_tokens) == (1000, 400, 100)
+    assert usage.cost_usd == pytest.approx((1000 * 0.30 + 100 * 2.50) / 1e6)
+
+
+async def test_gemini_reads_a_receipt_image():
+    seen = []
+
+    def reply(request):
+        seen.append(json.loads(request.content))
+        return gemini_answer("Chai Point 500")
+
+    text, _ = await gemini(reply).read_image(b"png", "image/png")
+    assert text == "Chai Point 500"
+    assert seen[0]["contents"][0]["parts"][0]["inlineData"] == {"mimeType": "image/png", "data": "cG5n"}
+
+
+@pytest.mark.parametrize("status", [429, 500, 503])
+async def test_busy_gemini_falls_back_to_the_other(status):
+    def reply(request):
+        return httpx.Response(status) if "3.8-flash" in request.url.path else gemini_answer(GOOD)
+
+    _, usage = await ask(gemini(reply), "large")
+    assert usage.model == "gemini-3.6-flash"
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404, 429, 500])
+async def test_gemini_errors_become_unavailable(status):
+    with pytest.raises(ModelUnavailable):
+        await ask(gemini(lambda request: httpx.Response(status, json={"error": {}})))
+
+
+async def test_gemini_offline_becomes_unavailable():
+    def reply(request):
+        raise httpx.ConnectError("no network")
+
+    with pytest.raises(ModelUnavailable):
+        await ask(gemini(reply))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [gemini_answer("not json"), gemini_answer({"intent": "x"}), gemini_answer(GOOD, "MAX_TOKENS"),
+     gemini_answer(GOOD, "SAFETY"), httpx.Response(200, json={"promptFeedback": {"blockReason": "SAFETY"}})],
+    ids=["prose", "wrong shape", "cut off", "unsafe", "blocked"],
+)  # fmt: skip
+async def test_unusable_gemini_output_is_reported(bad):
+    with pytest.raises(ModelOutputInvalid):
+        await ask(gemini(lambda request: bad))
+
+
+async def test_gemini_keeps_to_a_request_limit():
+    llm = gemini(lambda request: gemini_answer(GOOD), requests_per_minute=300)
+    started = time.monotonic()
+    await asyncio.gather(*(ask(llm) for _ in range(4)))
+    assert time.monotonic() - started >= 0.55  # four calls, 0.2 s apart
+
+
+def test_each_provider_has_its_own_models():
+    chosen = load_settings(**BASE | {"llm_provider": "gemini", "gemini_api_key": "k"})
+    assert chosen.llm_large_model == "gemini-3.8-flash" and price(chosen.llm_large_model, 1, 0, 0, 1) > 0
+    chosen = load_settings(**BASE | {"llm_provider": "anthropic", "anthropic_api_key": "k"})
+    assert chosen.llm_large_model == "claude-opus-5-6"
+
+
 async def test_mock_does_not_pretend_to_read_images():
     assert (await MockLLM().read_image(b"x", "image/png"))[0] == ""
 
@@ -176,6 +278,11 @@ BASE = {
     ("extra", "message"),
     [
         ({"llm_provider": "anthropic"}, "ANTHROPIC_API_KEY is required"),
+        ({"llm_provider": "gemini"}, "GEMINI_API_KEY is required"),
+        (
+            {"llm_provider": "gemini", "gemini_api_key": "k", "llm_large_model": "claude-opus-5-6"},
+            "not a gemini",
+        ),
         ({"embedding_provider": "voyage"}, "VOYAGE_API_KEY is required"),
         ({"langfuse_project_id": "p"}, "LANGFUSE_SECRET_KEY"),
         ({"app_env": "production", "web_origin": "https://x"}, "LLM_PROVIDER=mock is not allowed"),

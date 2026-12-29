@@ -77,7 +77,7 @@ function Results({ reports }: { reports: EvalReport[] }) {
     <div className="space-y-6">
       {live && offline && (
         <div role="group" aria-label="Which model" className="flex gap-2">
-          <Button variant={mock ? "outline" : "default"} aria-pressed={!mock} onClick={() => setMock(false)}>Claude</Button>
+          <Button variant={mock ? "outline" : "default"} aria-pressed={!mock} onClick={() => setMock(false)}>Real model</Button>
           <Button variant={mock ? "default" : "outline"} aria-pressed={mock} onClick={() => setMock(true)}>Offline mock</Button>
         </div>
       )}

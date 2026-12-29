@@ -88,3 +88,7 @@ def test_baseline_file_is_valid():
     path = Path("evals/baseline.json")
     if path.exists():
         assert all(0 <= v <= 1 for v in json.loads(path.read_text("utf-8")).values())
+
+
+def test_scores_from_an_unreachable_model_never_pass():
+    assert "mean nothing" in gate([report() | {"unanswered": 3}], {})[0]

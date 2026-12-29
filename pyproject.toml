@@ -35,7 +35,7 @@ dev = [
 ]
 # Model-judged metrics. Heavy, and useless without an LLM key, so not installed by default.
 # DeepTeam forgets to declare sentry-sdk and breaks with version 3. We turn its telemetry off.
-judge = ["deepeval>=4.3", "deepteam>=1.0.10", "sentry-sdk>=2,<3"]
+judge = ["deepeval>=4.3", "deepteam>=1.0.10", "google-genai>=1", "sentry-sdk>=2,<3"]
 
 [tool.uv]
 package = false
