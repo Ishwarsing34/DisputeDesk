@@ -16,6 +16,8 @@ Paste keys into that file yourself, not into a chat.
 real personal details in the chat. Limits are per project and model, and are shown at https://aistudio.google.com/rate-limit. Put the lower
 requests-per-minute number in `LLM_REQUESTS_PER_MINUTE`: calls then wait their turn, evaluations run one case at a time, and no latency is reported.
 The daily limit was 20 calls for `gemini-3.6-flash` (the fallback) on 29 December 2026.
+`gemini-3.5-flash-lite` does every job by default. With billing on, `LLM_LARGE_MODEL=gemini-3.8-flash` gives harder cases a larger model;
+run `evals.run release` after that change.
 
 Note on Claude models: the default large model, `claude-opus-5-6`, needs an organisation with 30-day data retention. With zero data
 retention, set `LLM_LARGE_MODEL=claude-opus-5-5`. If a model refuses a request, the case goes to a person.

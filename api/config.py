@@ -12,7 +12,8 @@ AgentVersion = Literal["v1-baseline", "v2-prompt", "v3-guardrails", "v4-optimise
 # Provider: model name prefix, then the small, large and fallback models.
 MODELS = {
     "anthropic": ("claude-", "claude-haiku-5-5", "claude-opus-5-6", "claude-opus-5-5"),
-    "gemini": ("gemini-", "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash"),
+    # Flash-Lite does both jobs: on the free tier gemini-3.8-flash often hangs (29 December 2026).
+    "gemini": ("gemini-", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite", "gemini-3.6-flash"),
 }
 
 

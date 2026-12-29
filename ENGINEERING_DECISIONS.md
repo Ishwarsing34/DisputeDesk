@@ -12,6 +12,7 @@
 | Redis failure sends automatic refunds to review | The safety limits cannot be checked | Continue without them |
 | Reviewers may lift amount, count and kill-switch limits, nothing else | Human approval must not bypass the rules | Full override |
 | Orders linked by an app retry go to a reviewer | Different order numbers, but probably one purchase | Refund or reject automatically |
+| With Gemini, Flash-Lite also handles the harder cases | On the free tier `gemini-3.8-flash` hung on 2 of 3 timed calls, and customers waited | The larger model with billing on: `LLM_LARGE_MODEL` |
 | Policy search asks separate questions and merges the answers | One combined question missed the refund clause for older claims (found by the evaluation) | A larger result list: more tokens |
 | Each agent run is its own LangGraph thread | Resuming a crashed run cannot replay an old one | One thread per case |
 | Model refusals go to a person instead of a server-side fallback model | A refusal here is itself a signal | Automatic fallback; can be added later |
