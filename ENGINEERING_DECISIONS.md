@@ -30,3 +30,5 @@
 - **An admin account** was added next to the reviewer, because the kill switch should not belong to everyone.
 - **The version comparison** (v1 to v4) has the machinery and runs, but shows no differences until real models are used.
 - **DeepEval and DeepTeam** are installed only on request (`--group judge`): they are heavy and need a key.
+- **Commit IDs in old reports.** Commit emails were replaced before the first push, which changed every ID. Reports in `evals/results`
+  that say `fe38dfe` were made on the commit now called `8096907`. The code is the same.
