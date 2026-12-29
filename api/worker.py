@@ -6,7 +6,7 @@ from typing import Any
 from arq import cron
 from arq.connections import RedisSettings
 
-from api import alerts
+from api import alerts, visitors
 from api.config import get_settings
 from api.container import Container
 from api.observability import setup_logging
@@ -37,6 +37,13 @@ async def recover_cases(ctx: dict[str, Any]) -> int:
     return recovered
 
 
+async def delete_old_visitors(ctx: dict[str, Any]) -> int:
+    count = await visitors.delete_old(ctx["services"].db)
+    if count:
+        log.info("old visitor demos deleted", extra={"count": count})
+    return count
+
+
 async def check_alerts(ctx: dict[str, Any]) -> list[str]:
     services: Container = ctx["services"]
     found = await alerts.status(services.db, services.settings.daily_spend_alert_usd)
@@ -52,6 +59,8 @@ def worker_settings() -> dict[str, Any]:
         "cron_jobs": [
             cron(reconcile_refunds, second={0, 20, 40}, unique=True, timeout=60),
             cron(recover_cases, second={10, 40}, unique=True, timeout=120),
+            # Also at start, because the free host sleeps through most hours.
+            cron(delete_old_visitors, minute=7, run_at_startup=True, unique=True, timeout=60),
             cron(check_alerts, second=5, unique=True, timeout=30),
         ],
         "on_startup": startup,

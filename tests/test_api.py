@@ -282,6 +282,91 @@ async def test_demo_sign_in(build, make_client, staff):
     assert (await client.post("/auth/demo-login", json={"user_id": reviewer})).status_code == 404
 
 
+async def test_each_visitor_gets_a_private_demo(build, make_client, db):
+    from api import visitors
+
+    app = await build()
+    mine, theirs, stranger = make_client(app), make_client(app), make_client(app)
+    me = (await mine.post("/auth/demo-start")).json()
+    assert me["role"] == "customer"
+    assert (await theirs.post("/auth/demo-start")).json()["id"] != me["id"]
+
+    # Nobody else can find it, open it, or guess a password for it.
+    assert me["id"] not in (await stranger.get("/auth/demo-accounts")).text
+    assert (await stranger.post("/auth/demo-login", json={"user_id": me["id"]})).status_code == 404
+    guess = {"email": f"{me['id'].lower()}@visitor.paykart.test", "password": "!"}
+    assert (await stranger.post("/auth/login", json=guess)).status_code == 401
+
+    case = (await mine.post("/disputes", json={})).json()["id"]
+    reply = await mine.post(f"/disputes/{case}/messages", json=message("I was charged twice at Chai Point"))
+    assert events(reply)[-1]["state"] == "refunded"
+    assert (await theirs.get(f"/disputes/{case}")).status_code == 404
+
+    async def count(table: str, column: str = "customer_id") -> int:
+        async with db.service() as conn:
+            row = await must(
+                conn,
+                f"SELECT count(*) AS n FROM app.{table} WHERE {column} = "
+                "(SELECT customer_id FROM app.users WHERE id = %s)",
+                (me["id"],),
+            )
+        return row["n"]
+
+    async def age(hours: int) -> None:
+        async with db.service() as conn:
+            await conn.execute(
+                "UPDATE app.customers SET visitor_since = now() - make_interval(hours => %s) "
+                "WHERE id = (SELECT customer_id FROM app.users WHERE id = %s)",
+                (hours, me["id"]),
+            )
+
+    await visitors.delete_old(db)
+    assert await count("refunds") == 1  # too new
+    await age(25)
+    await visitors.delete_old(db)
+    assert await count("refunds") == 1  # still signed in
+    await mine.post("/auth/logout")
+    async with db.service() as conn:
+        customer = (await must(conn, "SELECT customer_id AS c FROM app.users WHERE id = %s", (me["id"],)))[
+            "c"
+        ]
+        others = (await must(conn, "SELECT count(*) AS n FROM app.customers"))["n"]
+    assert await visitors.delete_old(db) == 1
+    async with db.service() as conn:
+        assert (await must(conn, "SELECT count(*) AS n FROM app.customers"))["n"] == others - 1
+        for table in ("transactions", "disputes", "messages", "refunds", "agent_runs", "users"):
+            left = await must(
+                conn, f"SELECT count(*) AS n FROM app.{table} WHERE customer_id = %s", (customer,)
+            )
+            assert left["n"] == 0, table
+    assert (await app.paykart._read(f"/v1/customers/{customer}/payments")).json()["cnt"] == 0
+    assert (await theirs.get("/auth/me")).status_code == 200
+
+
+async def test_an_ordinary_customer_can_never_be_marked_as_a_visitor(db, world, save):
+    from psycopg.errors import CheckViolation
+
+    customer = world.customer()
+    await save(world)
+    with pytest.raises(CheckViolation):
+        async with db.service() as conn:
+            await conn.execute(
+                "UPDATE app.customers SET visitor_since = now() - interval '9 days' WHERE id = %s",
+                (customer,),
+            )
+
+
+async def test_new_demos_are_limited_and_can_be_off(build, make_client, faults):
+    app = await build()
+    app.settings.rate_limit_new_demos_per_hour = 0
+    assert (await make_client(app).post("/auth/demo-start")).status_code == 429
+    app.settings.rate_limit_new_demos_per_hour = 1000
+    faults(down=True)
+    assert (await make_client(app).post("/auth/demo-start")).status_code == 503
+    app.settings.demo_login = False
+    assert (await make_client(app).post("/auth/demo-start")).status_code == 404
+
+
 async def test_kill_switch_is_audited(build, sign_in, db):
     app = await build()
     admin = await sign_in(app, role="admin")

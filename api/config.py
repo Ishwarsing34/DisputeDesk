@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     # Abuse limits
     rate_limit_messages_per_minute: int = Field(default=10, gt=0)
     rate_limit_logins_per_minute: int = Field(default=10, gt=0)
+    rate_limit_new_demos_per_hour: int = Field(default=40, gt=0)  # all visitors together
     session_ttl_hours: int = Field(default=12, gt=0)
 
     # Demo accounts, created by the seed command

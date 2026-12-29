@@ -101,8 +101,15 @@ export default function SignIn() {
         )}
         {demo.length > 0 && (
           <section aria-labelledby="demo">
-            <h2 id="demo" className="font-semibold">Try a demo account</h2>
-            <p className="text-sm text-muted-foreground">Each one has a different story.</p>
+            <h2 id="demo" className="font-semibold">Try it as a new customer</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              You get your own made-up customer, charged ₹500 twice at Chai Point. No sign-up. It is deleted after about a day.
+            </p>
+            <Button className="mt-3 h-11 w-full" disabled={!!busy} onClick={() => enter("/auth/demo-start", {}, "new")}>
+              {busy === "new" ? "Setting up your demo…" : "Start your own demo"}
+            </Button>
+            <h3 className="mt-6 text-sm font-semibold">Or open a shared account</h3>
+            <p className="text-sm text-muted-foreground">Each has a different story. Other visitors may have used it before you.</p>
             <ul className="mt-3 divide-y rounded-lg border">
               {demo.map((account) => (
                 <li key={account.id}>

@@ -11,8 +11,9 @@
 
 ## Limits of the current build
 
-- **The free demo** sleeps when idle, shares 500 Gemini calls a day between all visitors, and shares its accounts: once a visitor has claimed
-  a story's refund, the next one sees it as refunded. Reset it with `seed` (docs/deployment.md). Demo payments also age, so reset it at least monthly.
+- **The free demo** sleeps when idle and shares 500 Gemini calls a day between all visitors. "Start your own demo" gives each visitor a private
+  customer, deleted after a day; at most 40 are made per hour, all visitors together, because the host hides addresses. The named accounts and the
+  reviewer are still shared, and the reviewer can read any case. Reset them with `seed` at least monthly (docs/deployment.md), because payments age.
 - **The mock model was written alongside the cases**, so its 100% is expected and is not evidence of quality.
 - **Offline policy search** misses 3 of 25 questions. A missed clause sends the case to a person; it never causes a refund.
 - **Receipts:** text PDFs are read. Images need the real model; with the mock they are kept for the reviewer as unreadable.

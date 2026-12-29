@@ -9,8 +9,9 @@ move money by itself.
 
 PayKart is fictional. All customers, payments and refunds are synthetic.
 
-**Live demo: https://disputedesk-chi.vercel.app** (free hosting: the first visit can take a minute or more to wake up). Pick a demo account;
-no sign-up. Riya was charged twice for ₹500; Meera's ₹5,000 needs a person. The demo data is shared, so someone may have been there before you.
+**Live demo: https://disputedesk-chi.vercel.app** (free hosting: the first visit can take a minute or more to wake up). Choose
+"Start your own demo" to get a made-up customer of your own, charged ₹500 twice; no sign-up. To see a person decide a case, open the shared
+account of Meera, whose ₹5,000 is over the automatic limit, and then the reviewer's.
 
 ![A refunded case: the chat, the two payments, and the policy clause used](docs/images/refunded-case.jpg)
 

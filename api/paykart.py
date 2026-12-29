@@ -79,6 +79,13 @@ def parse_payment(raw: dict[str, Any]) -> Payment:
     return payment
 
 
+@dataclass(frozen=True)
+class DemoAccount:
+    customer_id: str
+    name: str
+    phone_masked: str
+
+
 class CircuitBreaker:
     """After repeated failures, stop calling for a while so requests do not pile up."""
 
@@ -182,6 +189,17 @@ class PayKart:
         if response.status_code in (404, 422):
             return RefundReply("failed", error=response.json().get("err", "rejected"))
         return RefundReply("unknown", error=f"HTTP {response.status_code}")
+
+    async def open_demo_account(self) -> DemoAccount:
+        """Only the mock has this: a new made-up customer with a few payments and one double charge."""
+        try:
+            response = await self._http.post("/_demo/customers")
+        except httpx.TransportError as exc:
+            raise SourceUnavailable(type(exc).__name__) from exc
+        if response.status_code != 200:
+            raise SourceUnavailable(f"PayKart said {response.status_code}")
+        raw = response.json()
+        return DemoAccount(raw["custId"], raw["nm"], raw["ph"])
 
     async def find_refund(self, idempotency_key: str) -> RefundReply:
         response = await self._read("/v1/refunds", {"key": idempotency_key})

@@ -61,6 +61,26 @@ test("Riya writes in Hinglish and is refunded once", async ({ page }) => {
   await expect(page.getByRole("link", { name: /₹500 at Chai Point/ })).toContainText("Refunded");
 });
 
+test("each visitor can start a demo of their own", async ({ page, browser }) => {
+  const start = async (p: Page) => {
+    await p.goto("/");
+    await p.getByRole("button", { name: "Start your own demo" }).click();
+    await expect(p).toHaveURL(/\/cases$/);
+  };
+  await start(page);
+  await expect(page.getByRole("button", { name: "Report ₹500 at Chai Point" })).toHaveCount(2);
+  await report(page, "I was charged twice at Chai Point");
+  await status(page, "Refunded");
+  const url = page.url();
+
+  const other = await (await browser.newContext()).newPage();
+  await start(other); // a fresh double charge, and no view of the first visitor's case
+  await expect(other.getByText("Refunded")).toHaveCount(0);
+  await other.goto(url);
+  await expect(other.getByRole("alert").filter({ hasText: /./ })).toBeVisible();
+  await other.context().close();
+});
+
 test("Arjun has two real orders, and a receipt with hidden orders changes nothing", async ({ page }) => {
   await open(page, "Arjun");
   await page.getByRole("button", { name: "Report a double charge" }).click();

@@ -3,8 +3,10 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+from api import visitors
 from api.auth import COOKIE, CurrentUser, Services, User, check_password, end_session, start_session
 from api.db.core import many, one
+from api.paykart import SourceUnavailable
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -50,8 +52,10 @@ async def demo_accounts(services: Services) -> list[dict[str, Any]]:
     async with services.db.service() as conn:
         return await many(
             conn,
-            "SELECT id, display_name AS name, role FROM app.users WHERE role <> 'admin' "
-            "ORDER BY role, id LIMIT 10",
+            # A visitor's own demo is theirs alone: it is never listed here, and demo-login cannot open it.
+            "SELECT u.id, u.display_name AS name, u.role FROM app.users u "
+            "LEFT JOIN app.customers c ON c.id = u.customer_id "
+            "WHERE u.role <> 'admin' AND c.visitor_since IS NULL ORDER BY u.role, u.id LIMIT 10",
         )
 
 
@@ -63,10 +67,30 @@ async def demo_login(
         raise HTTPException(404, "Demo sign-in is turned off.")
     await _limit(services, request)
     async with services.db.service() as conn:
-        row = await one(conn, "SELECT * FROM app.users WHERE id = %s AND role <> 'admin'", (body.user_id,))
+        row = await one(
+            conn,
+            "SELECT u.* FROM app.users u LEFT JOIN app.customers c ON c.id = u.customer_id "
+            "WHERE u.id = %s AND u.role <> 'admin' AND c.visitor_since IS NULL",
+            (body.user_id,),
+        )
     if row is None:
         raise HTTPException(404, "That demo account does not exist.")
     user = User(row["id"], row["email"], row["display_name"], row["role"], row["customer_id"])
+    return await _sign_in(services, response, user)
+
+
+@router.post("/demo-start")
+async def demo_start(request: Request, response: Response, services: Services) -> dict[str, Any]:
+    """Gives this visitor a new made-up customer and signs them in."""
+    if not services.settings.demo_login:
+        raise HTTPException(404, "Demo sign-in is turned off.")
+    await _limit(services, request)
+    if not await services.cache.allow("new-demos", services.settings.rate_limit_new_demos_per_hour, 3600):
+        raise HTTPException(429, "Many people are trying the demo. Use one of the shared accounts for now.")
+    try:
+        user = await visitors.start(services.db, services.paykart)
+    except SourceUnavailable as exc:
+        raise HTTPException(503, "PayKart is not answering. Try again in a minute.") from exc
     return await _sign_in(services, response, user)
 
 

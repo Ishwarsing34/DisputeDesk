@@ -8,7 +8,7 @@ import asyncio
 import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from api.db.core import Database, Row, many, one
 from api.money import rupees_to_paise
+from data.world import World, store
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -30,6 +31,16 @@ class Faults(BaseModel):
     pay_without_reply_next: int = 0
     hang_ms: int = Field(default=0, ge=0, le=30_000)
     decline_next_refunds: int = 0
+
+
+def visitor_world() -> World:
+    """One new customer, charged twice yesterday. Letters only: a long run of digits reads as a card number."""
+    letters = "".join(secrets.choice("ABCDEFGHJKMNPQRSTVWXYZ") for _ in range(8))
+    world = World(secrets.randbits(32), datetime.now(UTC).replace(microsecond=0), prefix=f"V{letters}")
+    customer_id = world.customer()
+    world.plant_duplicate(customer_id, "Chai Point", 500, days_ago=1)
+    world.noise(customer_id, 7)
+    return world
 
 
 class RefundRequest(BaseModel):
@@ -95,6 +106,14 @@ def create_app(database_url: str, api_key: str, *, latency_ms: int = 60) -> Fast
             raise HTTPException(401, "bad key")
         app.state.faults = faults
         return faults
+
+    @app.post("/_demo/customers", dependencies=[Depends(guard)])
+    async def open_demo_account() -> dict[str, str]:
+        world = visitor_world()
+        async with db.service() as conn:
+            await store(world, conn)
+        customer = world.customers[0]
+        return {"custId": customer.id, "nm": customer.name, "ph": customer.phone_masked}
 
     @app.get("/v1/customers/{customer_id}/payments", dependencies=[Depends(guard)])
     async def customer_payments(customer_id: str) -> dict[str, Any]:

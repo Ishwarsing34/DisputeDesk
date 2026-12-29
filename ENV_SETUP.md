@@ -74,6 +74,7 @@ Scope: L = local, P = production. Secret values are marked ●.
 | `RATE_LIMIT_MESSAGES_PER_MINUTE`, `RATE_LIMIT_LOGINS_PER_MINUTE` | no | API | Default 10 each | L P |
 | `SESSION_TTL_HOURS` | no | API | Default 12 | L P |
 | `DEMO_PASSWORD` ● | for `seed` | seed | Password of all demo accounts; you choose it | L, demo |
+| `RATE_LIMIT_NEW_DEMOS_PER_HOUR` | no | API | Default 40, all visitors together | L P |
 | `DEMO_LOGIN` | no | API | `true` shows one-click demo accounts (never the admin) | L, demo |
 | `LANGFUSE_PROJECT_ID`, `LANGFUSE_SECRET_KEY` ● | no | API, worker | Tracing; set both or neither | L P |
 | `LANGFUSE_HOST` | no | API, worker | Region address | L P |

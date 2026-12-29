@@ -35,3 +35,6 @@
 - **DeepEval and DeepTeam** are installed only on request (`--group judge`): they are heavy and need a key.
 - **Commit IDs in old reports.** Commit emails were replaced before the first push, which changed every ID. Reports in `evals/results`
   that say `fe38dfe` were made on the commit now called `8096907`. The code is the same.
+- **Visitor demos** were added for the live site. PayKart opens the account, so DisputeDesk still learns about payments only through PayKart's
+  API. The app role still cannot delete cases or refunds: one database function, limited to customers marked as visitors, removes demos older
+  than a day. It clears the mock PayKart too, which crosses the boundary between the systems, and is acceptable only because both are demo data.
