@@ -1,4 +1,5 @@
-# The free demo on Render: one web service that runs the API, the worker and the mock PayKart together, plus Redis.
+# The free demo on Render: one web service that runs the API, the worker, the mock PayKart and a private Redis together.
+# Render allows one free Redis per account, and nothing in ours has to survive a restart.
 # The database is on Neon and the website on Vercel. Steps: docs/deployment.md, "Free demo".
 services:
   - type: web
@@ -6,7 +7,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    dockerCommand: python -m api.cli hosted --host 0.0.0.0 --port 10000
+    dockerCommand: sh hosted.sh
     healthCheckPath: /health/live
     autoDeployTrigger: checksPass
     envVars:
@@ -22,17 +23,9 @@ services:
       - { key: RATE_LIMIT_LOGINS_PER_MINUTE, value: "30" }
       - { key: PAYKART_BASE_URL, value: "http://127.0.0.1:8481" }
       - { key: PAYKART_API_KEY, generateValue: true }
-      - key: REDIS_URL
-        fromService: { type: keyvalue, name: disputedesk-redis, property: connectionString }
+      - { key: REDIS_URL, value: "redis://127.0.0.1:6379/0" }
       # Render asks for these when the Blueprint is created. They are never in the repository.
       - { key: WEB_ORIGIN, sync: false }
       - { key: DATABASE_URL, sync: false }
       - { key: PAYKART_DATABASE_URL, sync: false }
       - { key: GEMINI_API_KEY, sync: false }
-
-  - type: keyvalue
-    name: disputedesk-redis
-    plan: free
-    region: singapore
-    maxmemoryPolicy: noeviction
-    ipAllowList: [] # reachable from this account's services only
