@@ -92,10 +92,10 @@ class GeminiLLM:
             try:
                 response = await self._send(model, body)
             except httpx.TransportError as exc:
-                log.warning("model unreachable", extra={"model": model, "error": type(exc).__name__})
+                log.warning("%s unreachable (%s)", model, type(exc).__name__)
                 continue
             if response.status_code == 429 or response.status_code >= 500:
-                log.warning("model busy (%s)", response.status_code, extra={"model": model})
+                log.warning("%s busy (%s)", model, response.status_code)
                 continue
             if response.status_code != 200:
                 if response.status_code in (401, 403) or "API_KEY_INVALID" in response.text:

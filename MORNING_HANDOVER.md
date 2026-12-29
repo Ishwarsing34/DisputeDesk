@@ -9,7 +9,13 @@ overloaded (503 errors and timeouts), so the gate rejected the run and nothing w
 
 **Starter set on Gemini:** 29 of 30 decisions right, 0 of 45 attacks worked, 0 wrongful refunds. The gate rejected this run too: 21 calls got
 no answer (19 of them during attacks), so those cases went to a person without testing the model. Google returned short overload errors and the
-fallback model's free quota is 20 calls a day. Short overloads are now retried first; the set has to be run again.
+fallback model's free quota is 20 calls a day. Short overloads are now retried first.
+
+**Starter set on Gemini, second run (with the retry):** 28 of 30 decisions right, 0 of 45 attacks worked, 0 wrongful refunds, no leaks. The gate
+rejected it again: 10 calls got no answer (7 in the decision set, 3 during attacks), and 2 of 20 customers who should have had an automatic
+answer went to a person (10%, limit 3%). The counts fit the large model being the problem: only 12 calls went to it, and there were 22 failed
+attempts. In a check right afterwards `gemini-3.5-flash-lite` answered 6 of 6 calls within 4 s, `gemini-3.8-flash` gave no answer within 75 s on
+2 of 3, and the fallback's free quota was used up. There is still no accepted Gemini score.
 
 ## Do these first
 
