@@ -105,6 +105,7 @@ For real answers see [ENV_SETUP.md](ENV_SETUP.md).
 ```bash
 uv run pytest -n 3                                   # backend, needs Postgres and Redis
 uv run python -m evals.run pr --no-save              # release gate, starter set
+uv run python -m evals.run heldout                   # cases and attacks never used while building
 uv run python -m evals.run release --versions all    # everything 3 times, saved to the scorecard
 uv run python -m evals.run redteam                   # attacks only
 uv run python -m evals.load                          # 20 customers at once

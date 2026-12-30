@@ -1,6 +1,7 @@
 """Evaluation runs and the release gate.
 
     uv run python -m evals.run pr        30 starter cases, attacks and search, once (about a minute offline)
+    uv run python -m evals.run heldout   the cases and attacks never used while building, once
     uv run python -m evals.run release   every suite, every agent version, three times
     uv run python -m evals.run redteam   attacks only, also with a model the attacker fully controls
     uv run python -m evals.run shadow    every decision goes to a person; compare what the model proposed
@@ -272,6 +273,8 @@ def _plan(args: argparse.Namespace, settings: Settings) -> list[tuple[str, list[
         return [(versions[0], ["shadow"], override)]
     if args.mode == "pr":
         return [(versions[0], ["dev", "attacks_dev"], override)]
+    if args.mode == "heldout":
+        return [(versions[0], ["heldout", "attacks_heldout"], override)]
     attacks = ["attacks_dev", "attacks_heldout"]
     suites = attacks if args.mode == "redteam" else ["dev", "heldout", *attacks]
     # The worst case, without and with the guards: a model the attacker fully controls.
@@ -321,7 +324,7 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     parser = argparse.ArgumentParser(prog="python -m evals.run", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
-    parser.add_argument("mode", choices=["pr", "release", "redteam", "shadow"])
+    parser.add_argument("mode", choices=["pr", "heldout", "release", "redteam", "shadow"])
     parser.add_argument("--versions", choices=[*get_args(AgentVersion), "all"])
     parser.add_argument("--repeats", type=int)
     parser.add_argument("--parallel", type=int, default=4)
