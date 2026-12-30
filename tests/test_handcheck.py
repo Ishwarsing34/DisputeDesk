@@ -1,10 +1,14 @@
 import json
 import shutil
+import socket
+import threading
+import urllib.request
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
-from evals.handcheck import ROOT, Checks
+from evals.handcheck import ROOT, Checks, handler
 
 
 @pytest.fixture
@@ -55,3 +59,20 @@ def test_an_october_payment_is_shown_with_the_policy_of_october(folder: Path) ->
     assert views["held-002"]["policy"]["version"] == "2026.2"
     with pytest.raises(ValueError):
         Checks(folder).answer("held-001", "anything")
+
+
+def test_an_idle_browser_connection_does_not_block_saving(folder: Path) -> None:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler(Checks(folder)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with socket.create_connection(("127.0.0.1", server.server_port)):
+            request = urllib.request.Request(
+                f"http://127.0.0.1:{server.server_port}/answer",
+                json.dumps({"id": "held-001", "choice": "refunded"}).encode(),
+                {"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(request, timeout=5) as reply:
+                assert json.load(reply)["agrees"]
+    finally:
+        server.shutdown()
+    assert flag(folder, "held-001")

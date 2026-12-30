@@ -13,8 +13,9 @@ import json
 import random
 from collections import Counter
 from datetime import UTC, datetime
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 from api.refunds.rules import IST
@@ -135,6 +136,8 @@ class Checks:
 
 
 def handler(checks: Checks) -> type[BaseHTTPRequestHandler]:
+    one_at_a_time = Lock()
+
     class Handler(BaseHTTPRequestHandler):
         def send(self, status: int, body: bytes, kind: str = "application/json") -> None:
             self.send_response(status)
@@ -159,9 +162,11 @@ def handler(checks: Checks) -> type[BaseHTTPRequestHandler]:
             try:
                 sent = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
                 if self.path == "/answer":
-                    result = checks.answer(sent["id"], sent["choice"])
+                    with one_at_a_time:
+                        result = checks.answer(sent["id"], sent["choice"])
                 elif self.path == "/verdict":
-                    result = checks.verdict(sent["id"], sent["verdict"], str(sent.get("note", "")))
+                    with one_at_a_time:
+                        result = checks.verdict(sent["id"], sent["verdict"], str(sent.get("note", "")))
                 else:
                     return self.send(404, b"{}")
             except (ValueError, KeyError, TypeError):
@@ -180,7 +185,8 @@ def main() -> None:
     parser.add_argument("--cases", type=Path, default=ROOT / "cases")
     parser.add_argument("--all", action="store_true", help="50 cases, not one per situation")
     args = parser.parse_args()
-    server = HTTPServer(("127.0.0.1", args.port), handler(Checks(args.cases, args.all)))
+    # Browsers open spare connections; with one thread, an idle one would block every answer.
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler(Checks(args.cases, args.all)))
     print(f"Open http://localhost:{args.port} (Ctrl+C to stop; answers are saved as you go)", flush=True)
     server.serve_forever()
 
