@@ -1,6 +1,7 @@
 """A page for checking evaluation cases by hand: decide first, then see the stored answer.
 
-    uv run python -m evals.handcheck      then open http://localhost:8490
+    uv run python -m evals.handcheck          one held-out case per situation (16), at http://localhost:8490
+    uv run python -m evals.handcheck --all    every held-out case and ten practice ones (50)
 
 It shows the same payments the evaluation plants. The browser gets the stored answer only after a choice
 is saved. A case counts as hand-checked when the person agrees with it; a case they call wrong is kept
@@ -44,7 +45,7 @@ def policy_for(day: str) -> dict[str, Any]:
 
 
 class Checks:
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, everything: bool = False) -> None:
         self.folder = folder
         self.log = folder / "hand_checks.json"
         self.answers: dict[str, dict[str, Any]] = (
@@ -52,7 +53,9 @@ class Checks:
         )
         self.items: dict[str, Item] = {}
         self.views: list[dict[str, Any]] = []
-        for name, wanted in (("heldout", None), ("dev", PRACTICE)):
+        first = {row["situation"]: row["id"] for row in reversed(self.read("heldout"))}
+        sets = {"heldout": None, "dev": PRACTICE} if everything else {"heldout": [*first.values()]}
+        for name, wanted in sets.items():
             world = World(99, NOW)
             for item in self.read(name):
                 customer = plant(world, item).customer
@@ -175,8 +178,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m evals.handcheck")
     parser.add_argument("--port", type=int, default=8490)
     parser.add_argument("--cases", type=Path, default=ROOT / "cases")
+    parser.add_argument("--all", action="store_true", help="50 cases, not one per situation")
     args = parser.parse_args()
-    server = HTTPServer(("127.0.0.1", args.port), handler(Checks(args.cases)))
+    server = HTTPServer(("127.0.0.1", args.port), handler(Checks(args.cases, args.all)))
     print(f"Open http://localhost:{args.port} (Ctrl+C to stop; answers are saved as you go)", flush=True)
     server.serve_forever()
 

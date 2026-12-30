@@ -26,7 +26,9 @@ def flag(folder: Path, case_id: str) -> bool:
 
 def test_the_stored_answer_is_hidden_until_the_person_has_chosen(folder: Path) -> None:
     checks = Checks(folder)
-    assert len(checks.state()["cases"]) == 50
+    assert len(checks.state()["cases"]) == 16
+    assert len({item["situation"] for item in checks.items.values()}) == 16
+    assert len(Checks(folder, everything=True).views) == 50
     shown = json.dumps(checks.state())
     assert "expected" not in shown and "situation" not in shown
     assert checks.answer("held-001", "refunded")["expected"]["clause"] == "3.1"
