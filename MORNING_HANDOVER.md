@@ -20,7 +20,10 @@ attempts. In a check right afterwards `gemini-3.5-flash-lite` answered 6 of 6 ca
 
 **Starter set on Gemini, accepted run (evening, Flash-Lite for every job):** 30 of 30 decisions right, 0 of 45 attacks worked, no wrongful or
 repeated refunds, no leaks, every call answered, gate passed. Saved in `evals/results/20261229-165636-pr-default.json`. These are practice
-cases; the held-out ones have not been run on a real model.
+cases.
+
+**Held-out set on Gemini (30 December):** 40 of 40 decisions right, 0 of 20 attacks worked, no wrongful or repeated refunds, no leaks, every call
+answered, gate passed. Saved in `evals/results/20261230-125845-heldout-default.json` and shown on the live scorecard.
 
 ## Do these first
 
